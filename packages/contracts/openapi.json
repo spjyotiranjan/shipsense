@@ -384,6 +384,25 @@
         "title": "IdentityContract",
         "type": "object"
       },
+      "IssuedSession": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/SessionSnapshot"
+          }
+        },
+        "required": [
+          "handle",
+          "snapshot"
+        ],
+        "title": "IssuedSession",
+        "type": "object"
+      },
       "LivenessResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1152,6 +1171,21 @@
         "title": "ServiceScope",
         "type": "object"
       },
+      "SessionIssueRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "proofId": {
+            "format": "uuid",
+            "title": "Proofid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proofId"
+        ],
+        "title": "SessionIssueRequest",
+        "type": "object"
+      },
       "SessionRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1684,6 +1718,98 @@
           }
         },
         "summary": "Ready"
+      }
+    },
+    "/internal/v1/auth/session/issue": {
+      "post": {
+        "operationId": "issue_internal_v1_auth_session_issue_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionIssueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeFailure"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "The request is invalid.",
+                    "requestId": "req-local-001",
+                    "retryable": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "The request could not be completed.",
+                    "requestId": "req-local-001",
+                    "retryable": true
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeFailure"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "BffServiceCredential": []
+          }
+        ],
+        "summary": "Issue",
+        "tags": [
+          "Session bridge"
+        ]
       }
     },
     "/internal/v1/auth/session/resolve": {

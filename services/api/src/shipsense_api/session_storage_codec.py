@@ -10,6 +10,7 @@ from shipsense_domain.sessions import SessionAccount, SessionAudit, SessionRecor
 SESSION_COLLECTION = "auth_sessions"
 ACCOUNT_COLLECTION = "auth_accounts"
 AUDIT_COLLECTION = "auth_session_audit"
+ISSUANCE_PROOF_COLLECTION = "auth_issuance_proofs"
 MAX_INT64 = (1 << 63) - 1
 _ENVELOPE = {"_id", "schema_version", "fence"}
 _SESSION_TIMES = {"created_at", "last_activity_at", "absolute_expires_at", "idle_expires_at"}

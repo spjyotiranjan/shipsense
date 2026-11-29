@@ -29,6 +29,12 @@ The blank provider entries in [`.env.example`](../.env.example) document the nam
 
 For the eventual OAuth test, register the callback URIs `<NEXTAUTH_URL>/api/auth/callback/google` and `<NEXTAUTH_URL>/api/auth/callback/github` on the respective test apps. Use the exact browser origin in `NEXTAUTH_URL`, including its scheme and port. Secure session-cookie verification uses HTTPS. Set `AZURE_COMMUNICATION_CONNECTION_STRING` to the Communication Services connection string and `AZURE_COMMUNICATION_EMAIL_SENDER` to the linked domain MailFrom address. See [Decision 0017](decisions/0017-p02-azure-email.md) for pending adapter work. [Session bridge and activation sequence](session-bridge.md)
 
+### Optional isolated session runtime
+
+Use these settings only for a disposable loopback MongoDB replica set with synthetic records. Keep its database and signing configuration separate from hosted diagnostics. Set `SHIPSENSE_AUTH_RUNTIME=isolated` in both server processes. Start FastAPI on `127.0.0.1:8000` and the web app at `https://localhost:3000`. The BFF receives the private PEM and FastAPI receives the corresponding public PEM. Set the same key ID and Unix-second validity interval in both processes. PEM settings accept escaped newlines.
+
+Provision the strict collections and obtain their session and authentication-audit collection UUIDs with the setup identity. Give session resolution and issuance distinct MongoDB users. Each URI must use `mongodb://`, an explicit loopback port, and `authSource` matching the `shipsense_p02_...` fixture database. The resolver can find and update session/account rows and append receipts. The issuer additionally updates proof rows and inserts sessions. The web process receives neither MongoDB URI. See [Decision 0018](decisions/0018-p02-session-issuance.md) for the proposed proof boundary. The current sign-in screen can check and revoke an established session. Google, GitHub and email exchange wiring is pending.
+
 ## Quality checks
 
 ```powershell

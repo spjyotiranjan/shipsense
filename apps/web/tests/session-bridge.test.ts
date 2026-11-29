@@ -434,3 +434,50 @@ test("server transport authenticates only auth operations, rejects redirects, ou
   }
   assert.throws(() => apiSessionAuthority("https://attacker.invalid", key));
 });
+
+test("server issuance sends only a proof ID and requires a private bounded reply", async () => {
+  const key = {
+    kid: "test",
+    privatePem: generateKeyPairSync("rsa", { modulusLength: 2048 })
+      .privateKey.export({ format: "pem", type: "pkcs8" })
+      .toString(),
+    status: "active" as const,
+    notBefore: nowSeconds() - 1,
+    notAfter: nowSeconds() + 1000,
+  };
+  const proof = "00000000-0000-4000-8000-000000000001";
+  const requestId = "00000000-0000-4000-8000-000000000002";
+  const expected = { handle, snapshot: snapshot() };
+  const port = apiSessionAuthority(
+    "http://127.0.0.1:8000",
+    key,
+    async (url, init) => {
+      assert.equal(url, "http://127.0.0.1:8000/internal/v1/auth/session/issue");
+      assert.deepEqual(JSON.parse(String(init?.body)), { proofId: proof });
+      const authorization = new Headers(init?.headers).get("authorization");
+      assert.ok(authorization);
+      const claims = JSON.parse(
+        Buffer.from(authorization.split(".")[1], "base64url").toString(),
+      );
+      assert.equal(claims.scope, "session:issue");
+      return Response.json(expected, {
+        headers: { "X-Request-ID": requestId, "Cache-Control": "no-store" },
+      });
+    },
+  );
+  assert.deepEqual(await port.issue(proof, requestId), expected);
+  await assert.rejects(
+    port.issue("invalid-proof", requestId),
+    /AUTHORITY_UNAVAILABLE/,
+  );
+  const uncacheable = apiSessionAuthority(
+    "http://127.0.0.1:8000",
+    key,
+    async () =>
+      Response.json(expected, { headers: { "X-Request-ID": requestId } }),
+  );
+  await assert.rejects(
+    uncacheable.issue(proof, requestId),
+    /AUTHORITY_UNAVAILABLE/,
+  );
+});

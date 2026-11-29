@@ -6,26 +6,50 @@ import {
   type Snapshot,
 } from "./session-bridge.ts";
 
-// Explicit composition only. Runtime currently uses unavailableAuthority.
-// A deployed origin/credential source requires its own accepted configuration.
+type Issued = { handle: string; snapshot: Snapshot };
+type BoundAuthority = SessionAuthority & {
+  issue(proofId: string, correlationId: string): Promise<Issued>;
+};
+
+const handlePattern = /^[A-Za-z0-9_-]{43}$/;
+const proofPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const unavailable = () => new Error("AUTHORITY_UNAVAILABLE");
+
+function readSnapshot(value: unknown): Snapshot {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    Object.keys(value).sort().join(",") !==
+      "absoluteExpiresAt,createdAt,idleExpiresAt,lastActivityAt"
+  )
+    throw unavailable();
+  const snapshot = value as Snapshot;
+  deadline(snapshot);
+  return snapshot;
+}
+
 export function apiSessionAuthority(
   origin: string,
   key: SigningKey,
   fetcher: typeof fetch = fetch,
-): SessionAuthority {
-  if (origin !== "http://127.0.0.1:8000")
-    throw new Error("AUTHORITY_UNAVAILABLE");
+): BoundAuthority {
+  if (origin !== "http://127.0.0.1:8000") throw unavailable();
+
   async function call(
-    handle: string,
+    action: "issue" | "resolve" | "revoke",
+    body: { handle: string } | { proofId: string },
     correlationId: string,
-    action: "resolve" | "revoke",
   ): Promise<unknown> {
     try {
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(correlationId)) throw unavailable();
       if (
-        !/^[A-Za-z0-9_-]{43}$/.test(handle) ||
-        !/^[A-Za-z0-9_-]{1,64}$/.test(correlationId)
+        "handle" in body
+          ? !handlePattern.test(body.handle)
+          : !proofPattern.test(body.proofId)
       )
-        throw new Error();
+        throw unavailable();
       const response = await fetcher(
         `${origin}/internal/v1/auth/session/${action}`,
         {
@@ -35,7 +59,7 @@ export function apiSessionAuthority(
             "Content-Type": "application/json",
             "X-Request-ID": correlationId,
           },
-          body: JSON.stringify({ handle }),
+          body: JSON.stringify(body),
           signal: AbortSignal.timeout(3000),
           cache: "no-store",
           redirect: "error",
@@ -43,40 +67,45 @@ export function apiSessionAuthority(
       );
       if (
         !response.ok ||
-        response.headers.get("x-request-id") !== correlationId
+        response.headers.get("x-request-id") !== correlationId ||
+        (action === "issue" &&
+          response.headers.get("cache-control") !== "no-store")
       ) {
         await response.body?.cancel();
-        throw new Error();
+        throw unavailable();
       }
       return await readBoundedJson(response);
     } catch {
-      throw new Error("AUTHORITY_UNAVAILABLE");
+      throw unavailable();
     }
   }
   return {
-    async resolve(handle, correlationId) {
-      const value = await call(handle, correlationId, "resolve");
+    async issue(proofId, correlationId) {
+      const value = await call("issue", { proofId }, correlationId);
       if (
         !value ||
         typeof value !== "object" ||
-        Array.isArray(value) ||
-        Object.keys(value).sort().join(",") !==
-          "absoluteExpiresAt,createdAt,idleExpiresAt,lastActivityAt"
+        Object.keys(value).sort().join(",") !== "handle,snapshot" ||
+        !("handle" in value) ||
+        typeof value.handle !== "string" ||
+        !handlePattern.test(value.handle) ||
+        !("snapshot" in value)
       )
-        throw new Error("AUTHORITY_UNAVAILABLE");
-      const snapshot = value as Snapshot;
-      deadline(snapshot);
-      return snapshot;
+        throw unavailable();
+      return { handle: value.handle, snapshot: readSnapshot(value.snapshot) };
+    },
+    async resolve(handle, correlationId) {
+      return readSnapshot(await call("resolve", { handle }, correlationId));
     },
     async revoke(handle, correlationId) {
-      const value = await call(handle, correlationId, "revoke");
+      const value = await call("revoke", { handle }, correlationId);
       if (
         !value ||
         typeof value !== "object" ||
         Object.keys(value).join(",") !== "state" ||
         (value as { state: unknown }).state !== "revoked"
       )
-        throw new Error("AUTHORITY_UNAVAILABLE");
+        throw unavailable();
     },
   };
 }

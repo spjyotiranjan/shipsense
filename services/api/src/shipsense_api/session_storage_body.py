@@ -155,6 +155,8 @@ class MongoSessionBody:
         self._enter()
         if not self._session_checked or (self._record is not None and not self._account_checked):
             raise StorageBodyFailed()
+        if event.action == "session.issue":
+            raise StorageBodyFailed()
         if event.action == "session.revoke":
             if event.outcome != "revoked" or (
                 self._record is not None

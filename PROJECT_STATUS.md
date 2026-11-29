@@ -126,3 +126,13 @@ The [driver candidate](services/api/src/shipsense_api/session_driver_policy.py) 
 The proof used injected application composition. Default runtime authority and provider sign-in remain disabled. A separate process denied the revoked session after a MongoDB restart and a read-only verifier found the original receipt. The [pinned-driver wire regression](services/api/tests/test_pymongo_commit_wire.py) withheld authority after a stalled acknowledgement without an outer retry. Cleanup under real faults, reconciliation of an uncertain database commit, session issuance and tenant administration remain open.
 
 Local verification passed with 161 Python and 19 web tests, canonical contract drift checks, builds and credential-free API/web/browser smoke. The new Azure adapter accepted the format of the configured local settings without making a provider request.
+
+### P02.2 / P02.3 / P02.5 session issuance and browser integration — 29 November 2026
+
+The [issuer](services/api/src/shipsense_api/session_issuance.py) consumes one verified proof, fences the account epoch, and writes a session plus a redacted receipt in one majority transaction. The [signed issuance route](services/api/src/shipsense_api/session_bridge.py) accepts only the issuance scope and marks its response private with no-store. [Decision 0018](docs/decisions/0018-p02-session-issuance.md) records the proposed boundary.
+
+A disposable MongoDB replica set proved rollback on a mismatched audit UUID, a single successful issuer in a two-request race, replay denial, and successful resolve of the new session. The [isolated runtime](services/api/src/shipsense_api/local_auth_runtime.py) connected the standard FastAPI factory and [Next.js auth route](apps/web/src/app/api/auth/[...nextauth]/route.ts). Chromium exercised the [session controls](apps/web/src/components/session-controls.tsx) over HTTPS with a verified-proof fixture and a canonical cookie. The active state, confirmed logout, signed-out state, keyboard focus, 375-pixel layout and replay denial passed. Browser-facing JSON withheld the session handle. No hosted writes or provider calls were used.
+
+Real OAuth/password proof creation, email-backed account verification and recovery, protected tenant operations, workload and callback credentials, and step-up approval consumption remain pending.
+
+Local quality checks and the unit suites passed with 168 Python tests and 20 web tests. OpenAPI and generated TypeScript match.

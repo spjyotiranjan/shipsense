@@ -1,9 +1,7 @@
 import NextAuth from "next-auth";
 import { NextRequest } from "next/server";
-import {
-  bridgeRequest,
-  unavailableAuthority,
-} from "../../../../lib/server/session-bridge";
+import { bridgeRequest } from "../../../../lib/server/session-bridge";
+import { configuredSessionAuthority } from "../../../../lib/server/configured-session-authority";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +14,7 @@ async function handler(request: NextRequest, context: Context) {
   return bridgeRequest(
     request,
     action,
-    unavailableAuthority,
+    configuredSessionAuthority(),
     process.env.NEXTAUTH_SECRET,
     async (sanitized, options) =>
       NextAuth(options)(new NextRequest(sanitized), context),

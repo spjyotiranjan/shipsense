@@ -4,6 +4,7 @@ from bson import BSON, Int64
 from shipsense_api.session_storage_codec import (
     ACCOUNT_COLLECTION,
     AUDIT_COLLECTION,
+    ISSUANCE_PROOF_COLLECTION,
     MAX_INT64,
     SESSION_COLLECTION,
 )
@@ -13,7 +14,10 @@ from shipsense_api.session_storage_validators import collection_validation_optio
 class StorageValidatorTests(unittest.TestCase):
     def test_only_fixed_collections_with_strict_error_on_any_write(self):
         options = BSON.encode(collection_validation_options()).decode()
-        self.assertEqual(set(options), {SESSION_COLLECTION, ACCOUNT_COLLECTION, AUDIT_COLLECTION})
+        self.assertEqual(
+            set(options),
+            {SESSION_COLLECTION, ACCOUNT_COLLECTION, AUDIT_COLLECTION, ISSUANCE_PROOF_COLLECTION},
+        )
         for result in options.values():
             self.assertEqual(set(result), {"validator", "validationLevel", "validationAction"})
             self.assertEqual(result["validationLevel"], "strict")
@@ -58,6 +62,12 @@ class StorageValidatorTests(unittest.TestCase):
         self.assertEqual(
             audit["oneOf"],
             [
+                {
+                    "properties": {
+                        "action": {"enum": ["session.issue"]},
+                        "outcome": {"enum": ["issued"]},
+                    }
+                },
                 {
                     "properties": {
                         "action": {"enum": ["session.resolve"]},

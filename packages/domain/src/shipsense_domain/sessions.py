@@ -68,8 +68,8 @@ class SessionAudit(BaseModel):
     event_id: UUID
     partition: Literal["authentication"] = "authentication"
     actor: Literal["shipsense-bff"] = "shipsense-bff"
-    action: Literal["session.resolve", "session.revoke"]
-    outcome: Literal["allowed", "denied", "revoked"]
+    action: Literal["session.resolve", "session.revoke", "session.issue"]
+    outcome: Literal["allowed", "denied", "revoked", "issued"]
     recorded_at: Instant
     correlation_id: str = Field(pattern=rf"^{AUTH_CORRELATION_ID}$")
 

@@ -6,6 +6,7 @@ from shipsense_domain.sessions import AUTH_CORRELATION_ID
 from shipsense_api.session_storage_codec import (
     ACCOUNT_COLLECTION,
     AUDIT_COLLECTION,
+    ISSUANCE_PROOF_COLLECTION,
     MAX_INT64,
     SESSION_COLLECTION,
 )
@@ -86,18 +87,52 @@ def collection_validation_options() -> dict[str, dict[str, object]]:
                 "status": _literals("active", "suspended", "archived"),
             }
         ),
+        ISSUANCE_PROOF_COLLECTION: _strict(
+            {
+                "_id": _string(pattern=_UUID),
+                "schema_version": version.copy(),
+                "account_id": _string(pattern=_UUID),
+                "authentication_epoch": _long(1),
+                "created_at": _long(0),
+                "expires_at": _long(0),
+                "consumed_at": _long(0, nullable=True),
+            },
+            expr={
+                "$and": [
+                    {"$lt": ["$created_at", "$expires_at"]},
+                    {"$lte": [{"$subtract": ["$expires_at", "$created_at"]}, 300]},
+                    {
+                        "$or": [
+                            {"$eq": ["$consumed_at", None]},
+                            {
+                                "$and": [
+                                    {"$gte": ["$consumed_at", "$created_at"]},
+                                    {"$lt": ["$consumed_at", "$expires_at"]},
+                                ]
+                            },
+                        ]
+                    },
+                ]
+            },
+        ),
         AUDIT_COLLECTION: _strict(
             {
                 "_id": _string(pattern=_UUID),
                 "schema_version": version.copy(),
                 "partition": _literals("authentication"),
                 "actor": _literals("shipsense-bff"),
-                "action": _literals("session.resolve", "session.revoke"),
-                "outcome": _literals("allowed", "denied", "revoked"),
+                "action": _literals("session.resolve", "session.revoke", "session.issue"),
+                "outcome": _literals("allowed", "denied", "revoked", "issued"),
                 "recorded_at": _long(0),
                 "correlation_id": _string(pattern=rf"\A{AUTH_CORRELATION_ID}\z"),
             },
             alternatives=[
+                {
+                    "properties": {
+                        "action": {"enum": ["session.issue"]},
+                        "outcome": {"enum": ["issued"]},
+                    }
+                },
                 {
                     "properties": {
                         "action": {"enum": ["session.resolve"]},

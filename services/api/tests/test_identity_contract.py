@@ -19,6 +19,7 @@ class IdentityContractTests(unittest.TestCase):
                 "/foundation",
                 "/internal/v1/auth/session/resolve",
                 "/internal/v1/auth/session/revoke",
+                "/internal/v1/auth/session/issue",
             },
         )
         definitions = schema["components"]["schemas"]

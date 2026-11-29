@@ -27,8 +27,14 @@ from shipsense_api.diagnostics import (
     VersionResponse,
 )
 from shipsense_api.hosted import HostedReadiness
+from shipsense_api.local_auth_runtime import local_auth_runtime
 from shipsense_api.service_credentials import ServiceKey
-from shipsense_api.session_bridge import AUTH_ROUTE_PREFIX, SessionAuthority, session_router
+from shipsense_api.session_bridge import (
+    AUTH_ROUTE_PREFIX,
+    SessionAuthority,
+    SessionIssuer,
+    session_router,
+)
 
 LOGGER = logging.getLogger("shipsense.diagnostics")
 LOGGER.setLevel(logging.INFO)
@@ -88,11 +94,24 @@ def create_app(
     readiness: ReadinessGate | None = None,
     *,
     session_authority: SessionAuthority | None = None,
+    session_issuer: SessionIssuer | None = None,
     service_keys: dict[str, ServiceKey] | None = None,
 ) -> FastAPI:
     # This package has no production configuration or adapters yet.
     if os.environ.get("SHIPSENSE_PROFILE", "local") != "local":
         raise RuntimeError("SHIPSENSE_PROFILE must be local for the foundation.")
+
+    local_auth = (
+        local_auth_runtime(os.environ)
+        if session_authority is None and session_issuer is None and service_keys is None
+        else None
+    )
+    if local_auth is not None:
+        session_authority, session_issuer, service_keys = (
+            local_auth.authority,
+            local_auth.issuer,
+            local_auth.keys,
+        )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -111,6 +130,8 @@ def create_app(
         finally:
             app.state.readiness_gate = ReadinessGate()
             app.state.dependency_runtime = None
+            if local_auth is not None:
+                await local_auth.close()
             if runtime is not None:
                 try:
                     await runtime.close()
@@ -209,7 +230,7 @@ def create_app(
         # Explicit public local diagnostic: no customer data or dependencies.
         return FoundationResponse()
 
-    app.include_router(session_router(session_authority, service_keys))
+    app.include_router(session_router(session_authority, service_keys, issuer=session_issuer))
 
     # Publish shared schema contracts without exposing an unauthenticated domain
     # route or suggesting that sessions/administration have been implemented.

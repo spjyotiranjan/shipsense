@@ -12,7 +12,7 @@ from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
-from shipsense_api.session_audit_append import MongoAuthReceiptAppend
+from shipsense_api.session_audit_append import MongoBoundInsert
 from shipsense_api.session_storage_transactions import CommitOutcome
 
 
@@ -33,7 +33,7 @@ class PinnedSessionDriverPolicy:
             or options.max_adaptive_retries != 0
         ):
             raise ValueError("Unsafe session database client options.")
-        self.append_receipt = MongoAuthReceiptAppend(database, audit_id)
+        self.append_receipt = MongoBoundInsert(database, audit_id)
 
     @asynccontextmanager
     async def open(

@@ -9,12 +9,18 @@ from pymongo.asynchronous.database import AsyncDatabase
 from shipsense_api.session_storage_codec import AUDIT_COLLECTION
 
 
-class MongoAuthReceiptAppend:
+class MongoBoundInsert:
     """The expected UUID comes from separately verified deployment metadata."""
 
-    def __init__(self, database: AsyncDatabase[dict[str, object]], collection_id: UUID) -> None:
+    def __init__(
+        self,
+        database: AsyncDatabase[dict[str, object]],
+        collection_id: UUID,
+        collection: str = AUDIT_COLLECTION,
+    ) -> None:
         self._database = database
         self._collection_id = Binary.from_uuid(collection_id)
+        self._collection = collection
 
     async def __call__(self, transaction: AsyncClientSession, receipt: dict[str, object]) -> bool:
         if not transaction.in_transaction or transaction.client is not self._database.client:
@@ -25,7 +31,7 @@ class MongoAuthReceiptAppend:
                 "bulkWrite": 1,
                 "nsInfo": [
                     {
-                        "ns": f"{self._database.name}.{AUDIT_COLLECTION}",
+                        "ns": f"{self._database.name}.{self._collection}",
                         "collectionUUID": self._collection_id,
                     }
                 ],

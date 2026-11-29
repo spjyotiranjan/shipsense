@@ -1,6 +1,6 @@
 import { createPrivateKey, randomUUID, sign } from "node:crypto";
 
-export type AuthScope = "session:resolve" | "session:revoke";
+export type AuthScope = "session:resolve" | "session:revoke" | "session:issue";
 export type SigningKey = {
   kid: string;
   privatePem: string;
@@ -18,7 +18,7 @@ export function serviceCredential(
   now = Math.floor(Date.now() / 1000),
 ): string {
   if (
-    !["session:resolve", "session:revoke"].includes(scope) ||
+    !["session:resolve", "session:revoke", "session:issue"].includes(scope) ||
     !Number.isSafeInteger(now) ||
     !Number.isSafeInteger(key.notBefore) ||
     !Number.isSafeInteger(key.notAfter) ||

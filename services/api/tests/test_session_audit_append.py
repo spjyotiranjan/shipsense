@@ -4,7 +4,7 @@ from uuid import UUID
 
 from bson.binary import Binary
 from pymongo.errors import OperationFailure
-from shipsense_api.session_audit_append import MongoAuthReceiptAppend
+from shipsense_api.session_audit_append import MongoBoundInsert
 
 COLLECTION_ID = UUID(int=1)
 RECEIPT = {"test": "synthetic"}
@@ -23,7 +23,7 @@ class MongoAuthReceiptTests(unittest.IsolatedAsyncioTestCase):
         self.database = Mock(client=self.client)
         self.database.name = "synthetic_auth"
         self.transaction = Mock(in_transaction=True, client=self.client)
-        self.append = MongoAuthReceiptAppend(self.database, COLLECTION_ID)
+        self.append = MongoBoundInsert(self.database, COLLECTION_ID)
 
     async def test_append_binds_uuid_and_transaction(self):
         self.assertTrue(await self.append(self.transaction, RECEIPT))

@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/v1/auth/session/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue */
+        post: operations["issue_internal_v1_auth_session_issue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/v1/auth/session/resolve": {
         parameters: {
             query?: never;
@@ -304,6 +321,12 @@ export interface components {
             teamMemberships: components["schemas"]["TeamMembership"][];
             /** Teams */
             teams: components["schemas"]["Team"][];
+        };
+        /** IssuedSession */
+        IssuedSession: {
+            /** Handle */
+            handle: string;
+            snapshot: components["schemas"]["SessionSnapshot"];
         };
         /** LivenessResponse */
         LivenessResponse: {
@@ -771,6 +794,14 @@ export interface components {
              */
             tenantId: string;
         };
+        /** SessionIssueRequest */
+        SessionIssueRequest: {
+            /**
+             * Proofid
+             * Format: uuid
+             */
+            proofId: string;
+        };
         /** SessionRequest */
         SessionRequest: {
             /** Handle */
@@ -1203,6 +1234,86 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    issue_internal_v1_auth_session_issue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionIssueRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedSession"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeFailure"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INVALID_REQUEST",
+                     *         "message": "The request is invalid.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR",
+                     *         "message": "The request could not be completed.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeFailure"];
                 };
             };
         };
