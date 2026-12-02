@@ -15,6 +15,7 @@ import {
   unavailableAuthority,
   type SessionAuthority,
 } from "../src/lib/server/session-bridge.ts";
+import { configuredBrowserOrigin } from "../src/lib/server/configured-session-authority.ts";
 import { serviceCredential } from "../src/lib/server/service-credential.ts";
 import { apiSessionAuthority } from "../src/lib/server/api-session-authority.ts";
 
@@ -479,5 +480,110 @@ test("server issuance sends only a proof ID and requires a private bounded reply
   await assert.rejects(
     uncacheable.issue(proof, requestId),
     /AUTHORITY_UNAVAILABLE/,
+  );
+});
+
+test("logout is idempotent with no cookie or configured session secret", async () => {
+  const unused: SessionAuthority = {
+    async resolve() {
+      assert.fail("no session to resolve");
+    },
+    async revoke() {
+      assert.fail("no session to revoke");
+    },
+  };
+  const local = (origin: string, cookie?: string) =>
+    new Request("http://127.0.0.1:3000/api/auth/signout", {
+      method: "POST",
+      headers: {
+        host: "localhost:3000",
+        origin,
+        "content-type": "application/json",
+        ...(cookie ? { cookie } : {}),
+      },
+    });
+  const response = await bridgeRequest(
+    local("http://localhost:3000"),
+    "signout",
+    unused,
+    undefined,
+    library,
+    null,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { state: "signed_out" });
+
+  const sameOriginButCookiePresent = await bridgeRequest(
+    local("http://localhost:3000", `${cookieName}=unknown`),
+    "signout",
+    unused,
+    undefined,
+    library,
+    null,
+  );
+  assert.equal(sameOriginButCookiePresent.status, 503);
+  assert.deepEqual(await sameOriginButCookiePresent.json(), {
+    state: "revocation_unconfirmed",
+  });
+
+  for (const [origin, configured] of [
+    ["http://127.0.0.1:3000", null],
+    ["https://other.example", null],
+    ["http://localhost:3000", "https://localhost:3000"],
+  ] as const) {
+    const denied = await bridgeRequest(
+      local(origin),
+      "signout",
+      unused,
+      undefined,
+      library,
+      configured,
+    );
+    assert.equal(denied.status, 403);
+    assert.deepEqual(denied.headers.getSetCookie(), []);
+  }
+
+  const state = await bridgeRequest(
+    request(),
+    "session",
+    unused,
+    undefined,
+    library,
+  );
+  assert.equal(state.status, 200);
+  assert.deepEqual(await state.json(), { state: "signed_out" });
+});
+
+test("HTTP auth is limited to the exact Phase 2 development origin", () => {
+  const env = {
+    NODE_ENV: "development",
+    SHIPSENSE_AUTH_RUNTIME: "hosted-test",
+    SHIPSENSE_PROFILE: "local",
+    NEXTAUTH_URL: "http://localhost:3000",
+  } as const;
+  assert.equal(configuredBrowserOrigin(env), env.NEXTAUTH_URL);
+  assert.equal(
+    configuredBrowserOrigin({ ...env, NODE_ENV: "production" }),
+    null,
+  );
+  assert.equal(
+    configuredBrowserOrigin({ ...env, SHIPSENSE_AUTH_RUNTIME: "isolated" }),
+    null,
+  );
+  assert.equal(
+    configuredBrowserOrigin({ ...env, SHIPSENSE_PROFILE: "cloud" }),
+    null,
+  );
+  assert.equal(
+    configuredBrowserOrigin({ ...env, NEXTAUTH_URL: "http://127.0.0.1:3000" }),
+    null,
+  );
+  assert.equal(
+    configuredBrowserOrigin({ ...env, NEXTAUTH_URL: "http://localhost:3000/" }),
+    null,
+  );
+  assert.equal(
+    configuredBrowserOrigin({ ...env, NEXTAUTH_URL: "https://localhost:3000" }),
+    "https://localhost:3000",
   );
 });

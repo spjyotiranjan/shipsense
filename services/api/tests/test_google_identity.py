@@ -69,7 +69,6 @@ class GoogleIdentityTests(unittest.TestCase):
             {"exp": NOW - 30, "iat": NOW - 100},
             {"iat": True},
             {"email_verified": "true"},
-            {"email": "ship-test@unhosted.example"},
         ):
             with self.subTest(claims=claims):
                 self.assertIsNone(self.verify(self.signed(claims=claims)))

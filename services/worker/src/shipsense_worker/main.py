@@ -12,6 +12,12 @@ def main() -> int:
     if os.environ.get("SHIPSENSE_PROFILE", "local") != "local":
         print(json.dumps({"error": "LOCAL_PROFILE_REQUIRED"}))
         return 2
+    if len(sys.argv) == 3 and sys.argv[1] == "--inventory":
+        from uuid import UUID
+
+        from shipsense_worker.reference import run
+
+        return run(UUID(sys.argv[2]))
     if sys.argv[1:] == ["--queue-smoke"]:
         print(json.dumps(asyncio.run(queue_smoke())))
         return 0

@@ -35,6 +35,7 @@ from shipsense_api.session_storage_transactions import (
     _SEND_LIMIT,
     CommitOutcome,
 )
+from shipsense_api.telemetry import logger
 
 
 class MongoSessionIssuer:
@@ -54,11 +55,14 @@ class MongoSessionIssuer:
     async def issue(self, proof_id: UUID, correlation_id: str) -> IssuedSession:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + _OPERATION_LIMIT
+        request_id = auth_correlation_id(correlation_id)
+        stage = "open_transaction"
         try:
             async with AsyncExitStack() as cleanup, asyncio.timeout_at(deadline):
                 tx = await cleanup.enter_async_context(
                     self._policy.open(deadline=deadline, cleanup_limit=_CLEANUP_LIMIT)
                 )
+                stage = "consume_proof"
                 now = self._clock()
                 proof = await self._database[ISSUANCE_PROOF_COLLECTION].find_one_and_update(
                     {
@@ -106,6 +110,7 @@ class MongoSessionIssuer:
                 account_id = UUID(raw_account_id)
                 if str(account_id) != raw_account_id:
                     raise StorageBodyFailed()
+                stage = "resolve_account"
                 row = await self._database[ACCOUNT_COLLECTION].find_one_and_update(
                     {"_id": str(account_id)},
                     {"$inc": {"fence": Int64(1)}},
@@ -131,6 +136,7 @@ class MongoSessionIssuer:
                     absoluteExpiresAt=now + 900,
                     idleExpiresAt=now + 600,
                 )
+                stage = "insert_session"
                 if not await self._insert_session(
                     tx,
                     {
@@ -153,12 +159,14 @@ class MongoSessionIssuer:
                     action="session.issue",
                     outcome="issued",
                     recorded_at=now,
-                    correlation_id=auth_correlation_id(correlation_id),
+                    correlation_id=request_id,
                 )
+                stage = "append_audit"
                 if not await self._policy.append_receipt(tx, encode_audit(receipt)):
                     raise StorageBodyFailed()
                 if self._clock() >= expires:
                     raise SessionDenied()
+                stage = "commit"
                 if (
                     await self._policy.commit(tx, deadline=deadline, send_limit=_SEND_LIMIT)
                     is not CommitOutcome.CONFIRMED_COMMIT
@@ -172,6 +180,15 @@ class MongoSessionIssuer:
             snapshot.check(release_at)
             return IssuedSession(handle=handle, snapshot=snapshot)
         except SessionDenied:
+            logger.getChild("auth").info(
+                "event=session.issue outcome=denied stage=%s request_id=%s", stage, request_id
+            )
             raise
-        except Exception:
+        except Exception as exc:
+            logger.getChild("auth").error(
+                "event=session.issue outcome=failed stage=%s request_id=%s reason=%s",
+                stage,
+                request_id,
+                type(exc).__name__,
+            )
             raise AuthorityUnavailable() from None

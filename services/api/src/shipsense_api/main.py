@@ -1,10 +1,12 @@
 """Credential-free local diagnostic API; no domain authorization exceptions."""
 
+import asyncio
 import logging
 import os
 import re
+import time
 from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 from typing import Literal
 from uuid import uuid4
@@ -18,6 +20,7 @@ from shipsense_domain.sessions import AUTH_CORRELATION_ID
 from starlette._utils import get_route_path
 from starlette.exceptions import HTTPException
 
+from shipsense_api.access_routes import access_router
 from shipsense_api.diagnostics import (
     ApiError,
     ErrorDetail,
@@ -27,7 +30,10 @@ from shipsense_api.diagnostics import (
     VersionResponse,
 )
 from shipsense_api.hosted import HostedReadiness
+from shipsense_api.hosted_auth_runtime import hosted_auth_runtime
 from shipsense_api.local_auth_runtime import local_auth_runtime
+from shipsense_api.oauth_routes import oauth_router
+from shipsense_api.reference_access import reference_router
 from shipsense_api.service_credentials import ServiceKey
 from shipsense_api.session_bridge import (
     AUTH_ROUTE_PREFIX,
@@ -35,12 +41,9 @@ from shipsense_api.session_bridge import (
     SessionIssuer,
     session_router,
 )
+from shipsense_api.telemetry import logger
 
-LOGGER = logging.getLogger("shipsense.diagnostics")
-LOGGER.setLevel(logging.INFO)
-if not LOGGER.handlers:
-    LOGGER.addHandler(logging.StreamHandler())
-LOGGER.propagate = False
+LOGGER = logger.getChild("diagnostics")
 REQUEST_ID_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
 VERSION = "0.1.0-dev"
 
@@ -101,16 +104,14 @@ def create_app(
     if os.environ.get("SHIPSENSE_PROFILE", "local") != "local":
         raise RuntimeError("SHIPSENSE_PROFILE must be local for the foundation.")
 
-    local_auth = (
-        local_auth_runtime(os.environ)
-        if session_authority is None and session_issuer is None and service_keys is None
-        else None
-    )
-    if local_auth is not None:
+    configured_auth = session_authority is None and session_issuer is None and service_keys is None
+    hosted_auth = hosted_auth_runtime(os.environ) if configured_auth else None
+    auth_runtime = hosted_auth or (local_auth_runtime(os.environ) if configured_auth else None)
+    if auth_runtime is not None:
         session_authority, session_issuer, service_keys = (
-            local_auth.authority,
-            local_auth.issuer,
-            local_auth.keys,
+            auth_runtime.authority,
+            auth_runtime.issuer,
+            auth_runtime.keys,
         )
 
     @asynccontextmanager
@@ -125,13 +126,22 @@ def create_app(
                 # log validation errors, paths, dependency addresses or secrets.
                 LOGGER.info("dependency_adapters=unavailable")
         app.state.dependency_runtime = runtime
+        outbox = (
+            asyncio.create_task(hosted_auth.passwords.run_outbox())
+            if hosted_auth is not None and hosted_auth.passwords is not None
+            else None
+        )
         try:
             yield
         finally:
             app.state.readiness_gate = ReadinessGate()
             app.state.dependency_runtime = None
-            if local_auth is not None:
-                await local_auth.close()
+            if outbox is not None:
+                outbox.cancel()
+                with suppress(asyncio.CancelledError):
+                    await outbox
+            if auth_runtime is not None:
+                await auth_runtime.close()
             if runtime is not None:
                 try:
                     await runtime.close()
@@ -139,7 +149,32 @@ def create_app(
                     LOGGER.info("dependency_adapters=shutdown_failed")
 
     app = FastAPI(
-        title="ShipSense local diagnostics",
+        title="ShipSense FastAPI Backend",
+        description=(
+            "Canonical diagnostics, internal authentication, sessions and protected workspace "
+            "operations. Workspace calls require both a route-scoped web service credential and "
+            "the canonical session handle. Use the Next.js reference for browser-facing routes."
+        ),
+        openapi_tags=[
+            {"name": "Diagnostics", "description": "Version, liveness and storage readiness."},
+            {"name": "Session bridge", "description": "BFF-only canonical sessions."},
+            {
+                "name": "Authentication",
+                "description": "BFF-only OAuth and password proof exchanges.",
+            },
+            {
+                "name": "Workspace",
+                "description": "Protected project access, account methods, approvals and audit.",
+            },
+        ],
+        swagger_ui_parameters={
+            "docExpansion": "list",
+            "displayRequestDuration": True,
+            "persistAuthorization": False,
+            "queryConfigEnabled": False,
+            "validatorUrl": None,
+        },
+        swagger_ui_oauth2_redirect_url=None,
         version="0.1.0",
         responses={422: error_contract(422), 500: error_contract(500)},
         lifespan=lifespan,
@@ -150,6 +185,7 @@ def create_app(
     async def correlation(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
+        started = time.monotonic()
         supplied = request.headers.getlist("x-request-id")
         # Use the same ASGI root-path handling as the router.
         auth = get_route_path(request.scope).startswith(AUTH_ROUTE_PREFIX + "/")
@@ -168,7 +204,26 @@ def create_app(
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["Cache-Control"] = "no-store"
         # Never log URL/query/header values, rejected payloads or exception text.
-        LOGGER.info("request_id=%s status=%d", request.state.request_id, response.status_code)
+        route = getattr(request.scope.get("route"), "path", "<unmatched>")
+        method = (
+            request.method
+            if request.method in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
+            else "OTHER"
+        )
+        request_id = (
+            request.state.request_id
+            if auth or not valid or re.fullmatch(AUTH_CORRELATION_ID, request.state.request_id)
+            else "<client-provided>"
+        )
+        LOGGER.log(
+            logging.ERROR if response.status_code >= 500 else logging.INFO,
+            "event=http.request request_id=%s method=%s route=%s status=%d duration_ms=%.1f",
+            request_id,
+            method,
+            route,
+            response.status_code,
+            (time.monotonic() - started) * 1000,
+        )
         return response
 
     @app.exception_handler(RequestValidationError)
@@ -181,6 +236,9 @@ def create_app(
 
     @app.get(
         "/api/v1/version",
+        tags=["Diagnostics"],
+        summary="Read API version",
+        description="Independent of storage readiness. Accepts an optional request ID for correlation.",
         response_model=VersionResponse,
         responses={
             200: {
@@ -206,6 +264,9 @@ def create_app(
 
     @app.get(
         "/health/live",
+        tags=["Diagnostics"],
+        summary="Check process liveness",
+        description="Returns when the FastAPI process can serve requests.",
         response_model=LivenessResponse,
         responses={200: {"content": {"application/json": {"example": {"status": "alive"}}}}},
     )
@@ -214,6 +275,9 @@ def create_app(
 
     @app.get(
         "/health/ready",
+        tags=["Diagnostics"],
+        summary="Check dependency readiness",
+        description="Returns 503 when configured MongoDB or object storage is unavailable.",
         response_model=ReadinessResponse,
         responses={
             503: error_contract(503),
@@ -225,16 +289,36 @@ def create_app(
             return safe_error(request, 503)
         return ReadinessResponse()
 
-    @app.get("/foundation", response_model=FoundationResponse)
+    @app.get(
+        "/foundation",
+        tags=["Diagnostics"],
+        summary="Read foundation mode",
+        response_model=FoundationResponse,
+    )
     def foundation() -> FoundationResponse:
         # Explicit public local diagnostic: no customer data or dependencies.
         return FoundationResponse()
 
     app.include_router(session_router(session_authority, service_keys, issuer=session_issuer))
+    app.include_router(
+        oauth_router(
+            hosted_auth.exchange if hosted_auth else None,
+            service_keys,
+            hosted_auth.passwords if hosted_auth else None,
+        )
+    )
 
-    # Publish shared schema contracts without exposing an unauthenticated domain
-    # route or suggesting that sessions/administration have been implemented.
+    app.include_router(access_router(hosted_auth, service_keys, os.environ.get("NEXTAUTH_URL", "")))
+
+    app.include_router(reference_router(hosted_auth.workspaces if hosted_auth else None))
+
+    # Publish the shared domain models without exposing an unauthenticated domain route.
     schema = app.openapi()
+    # Workspace authority requires both headers. Model the conjunction in OpenAPI.
+    for path in schema["paths"].values():
+        for operation in path.values():
+            if "Workspace" in operation.get("tags", []):
+                operation["security"] = [{"BffServiceCredential": [], "ShipSenseSession": []}]
     identity_schema = IdentityContract.model_json_schema(
         ref_template="#/components/schemas/{model}"
     )

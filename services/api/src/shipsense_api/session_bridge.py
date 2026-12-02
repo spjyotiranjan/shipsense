@@ -159,14 +159,17 @@ def session_router(
 
     @router.post("/session/resolve", response_model=SessionSnapshot, responses=responses)
     async def resolve(request: Request, body: SessionRequest) -> object:
+        """Requires session:resolve. Verifies the active handle and returns bounded session timestamps."""
         return await perform(request, body, "session:resolve")
 
     @router.post("/session/revoke", response_model=RevokedResponse, responses=responses)
     async def revoke(request: Request, body: SessionRequest) -> object:
+        """Requires session:revoke. Commits canonical revocation and its audit receipt."""
         return await perform(request, body, "session:revoke")
 
     @router.post("/session/issue", response_model=IssuedSession, responses=responses)
     async def issue(request: Request, response: Response, body: SessionIssueRequest) -> object:
+        """Requires session:issue. Consumes the one-use authentication proof and returns a handle only to the web backend."""
         try:
             authenticate(request, "session:issue")
         except InvalidServiceCredential:

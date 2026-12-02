@@ -16,8 +16,8 @@ class ProviderMailboxTests(unittest.TestCase):
                     ProviderMailbox(ProviderSubject("google", "123456"), fields["email"]),
                 )
 
-    def test_google_rejects_verified_third_party_mail_and_unverified_hosted_mail(self):
-        self.assertIsNone(
+    def test_google_accepts_verified_third_party_mail_and_rejects_unverified_mail(self):
+        self.assertIsNotNone(
             google_mailbox({"sub": "123456", "email_verified": True, "email": "a@other.example"})
         )
         self.assertIsNone(

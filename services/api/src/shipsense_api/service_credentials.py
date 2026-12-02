@@ -13,7 +13,18 @@ from cryptography.hazmat.primitives.serialization import load_pem_public_key
 ISSUER = "shipsense-web"
 AUDIENCE = "shipsense-auth"
 SUBJECT = "shipsense-bff"
-Scope = Literal["session:resolve", "session:revoke", "session:issue"]
+Scope = Literal[
+    "session:resolve",
+    "session:revoke",
+    "session:issue",
+    "oauth:start",
+    "oauth:verify",
+    "password:start",
+    "password:confirm",
+    "password:verify",
+    "workspace:read",
+    "workspace:manage",
+]
 
 
 class InvalidServiceCredential(Exception):
@@ -52,7 +63,18 @@ def verify_service_credential(
 ) -> None:
     """Fixed local registry only. No JWKS/header URL retrieval or algorithm negotiation."""
     try:
-        if scope not in ("session:resolve", "session:revoke", "session:issue"):
+        if scope not in (
+            "session:resolve",
+            "session:revoke",
+            "session:issue",
+            "oauth:start",
+            "oauth:verify",
+            "password:start",
+            "password:confirm",
+            "password:verify",
+            "workspace:read",
+            "workspace:manage",
+        ):
             raise InvalidServiceCredential()
         if not 0 <= skew <= 30 or not 1 <= len(token) <= 4096:
             raise InvalidServiceCredential()

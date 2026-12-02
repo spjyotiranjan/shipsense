@@ -1,5 +1,21 @@
 # ShipSense project status
 
+## P02 project access runtime
+
+**2 December 2026 — In review.** Decision 0022 was approved for implementation. The normal workspace now creates projects, manages project administrators and scoped grants, supports invitations and private join requests, and exposes the guarded inventory, passkey approvals and project audit. The account page connects and removes sign-in methods on the canonical account. Both API references publish the new operations.
+
+The additive storage migration ran against the authorized `shipsense-p02-test` database. The read-only inventory found two legacy tenants, one with an existing project. The proposed project mapping passed validation with the original IDs, exact environment scope and grant expirations. Its data cutover awaits owner review.
+
+[Decision 0023](docs/decisions/0023-mongodb-database-selection.md) uses the exact `SHIPSENSE_MONGODB_DATABASE` value for readiness, Phase 2, and setup tools. The additive migration, live hosted adapter reads, and all five disposable integration tests passed using `shipsense-temp`.
+
+[Decision 0024](docs/decisions/0024-console-logging-and-database-preflight.md) adds safe console diagnostics and shared local database initialization at API startup. The existing OAuth records in `shipsense-local` passed schema validation and the migration applied the expected validators and indexes in place. The restarted API passed preflight and the running web app initiated Google sign-in against that database.
+
+The [disposable replica-set tests](services/api/tests/test_project_runtime.py) cover project isolation, concurrent administrator changes, mailbox-proof linking and session invalidation, WebAuthn approval and correlated apply, and reference integration boundaries. All five transactional checks passed on MongoDB 8.0.34. Chrome reached the real Google and GitHub sign-in pages from the normal ShipSense browser entry point. The Next.js and FastAPI Swagger pages both responded with HTTP 200. The owner browser journey with the real OAuth accounts, Azure delivery, and an HTTPS authenticator remains an acceptance gate, along with current-revision remote CI and independent review.
+
+The project workspace supersedes the original tenant administration UI, API routes, and bootstrap command. New database setup provisions the project schema. The offline operator tool still reads legacy tenant records for the owner-reviewed migration.
+
+
+
 **As of:** 13 November 2026 (Asia/Kolkata). **P01: Complete; P02: In progress.** All five repository-foundation checkpoints are accepted. The P01 completion record was included in [PR #9](https://github.com/spjyotiranjan/shipsense/pull/9) before merging #7 → #8 → #9, as requested by the project owner. Implementation acceptance and merged-result verification are separate facts.
 
 P01.1/P01.2 and credential-free diagnostics landed through PRs #4–#6. Historical local-core head `c441de1` and readiness head `9427964` received independent exact-SHA clearance in [#7](https://github.com/spjyotiranjan/shipsense/pull/7#issuecomment-6742197893) and [#8](https://github.com/spjyotiranjan/shipsense/pull/8#issuecomment-6744104125). [Grace cleared the integrated implementation at `a9c4cd6`](https://github.com/spjyotiranjan/shipsense/pull/9#issuecomment-6783173462). The subsequent workflow/documentation revision `b8d4ff3` passed local quality/contracts, 30 API + 8 shared-core + 5 lifecycle + 7 web tests, no-effect queue checks, actual API/built-web/browser stop/retry/recovery and deliberate drift/upstream failure/recovery. All four exact-head [Quality](https://github.com/spjyotiranjan/shipsense/actions/runs/42932721389) / [Integration](https://github.com/spjyotiranjan/shipsense/actions/runs/42932721309) PR/push runs passed. Application/build inputs are unchanged from the reviewed implementation. The owner explicitly waived a further Grace pass for that bounded revision; the present owner-requested solo closeout changes documentation only. Patrick accepted the evidence on 11 November; no new Grace verdict is claimed.
@@ -83,7 +99,7 @@ The same PR adds [P02.2 pinned provider observations](apps/web/tests/provider-co
 
 ### P02.1 inert tenant project view — 28 November 2026
 
-[PR #14](https://github.com/spjyotiranjan/shipsense/pull/14) adds the [project ownership and lifecycle view](apps/web/src/components/tenant-projects.ts), following the accepted [web plan](docs/web-implementation/p02-identity-tenancy-permissions-and-audit.md). [Synthetic rendering tests](apps/web/tests/tenant-administration.test.ts) distinguish unavailable access from an authorized empty list and verify labeled markup, escaped display names, and no internal project IDs or mutation controls in rendered output. The component has no route and performs no fetches. An authenticated, tenant-filtered server read, persistent bootstrap and administration mutations, and end-to-end denial proof are still required.
+[PR #14](https://github.com/spjyotiranjan/shipsense/pull/14) added a prototype project ownership and lifecycle view, following the accepted [web plan](docs/web-implementation/p02-identity-tenancy-permissions-and-audit.md). Synthetic rendering tests distinguished unavailable access from an authorized empty list and verify labeled markup, escaped display names, and no internal project IDs or mutation controls in rendered output. The component was superseded by the authenticated project workspace.
 
 ### P02.1 explicit initial tenant state — 28 November 2026
 
@@ -136,3 +152,64 @@ A disposable MongoDB replica set proved rollback on a mismatched audit UUID, a s
 Real OAuth/password proof creation, email-backed account verification and recovery, protected tenant operations, workload and callback credentials, and step-up approval consumption remain pending.
 
 Local quality checks and the unit suites passed with 168 Python tests and 20 web tests. OpenAPI and generated TypeScript match.
+
+### P02.2 localhost sign-out correction — 29 November 2026
+
+Signed-out browsers now receive a successful idempotent result without a cookie or session secret. The local HTTP fallback checks the exact development host. Configured origins retain exact matching, and existing sessions still require confirmed canonical revocation. The [web regressions](apps/web/tests/session-bridge.test.ts) passed. A Next.js development server and Chromium confirmed the localhost button feedback and rejection of a different origin.
+
+
+### P02 product runtime and hosted test database ? 29 November 2026
+
+The owner chose provider-verified email for Google and GitHub, with ShipSense mailbox verification limited to password access. [Decision 0019](docs/decisions/0019-p02-product-runtime.md) and the existing web and backend plans record this direction. The current environment created and verified the additive session, identity, password, outbox, tenant and audit definitions in the existing cluster's **shipsense-p02-test** database. See the [setup runbook](docs/developer-setup.md#phase-2-hosted-test-database-and-sign-in).
+
+The web now contains OAuth and password forms, a protected workspace, tenant administration and an audit view backed by the FastAPI routes. Direct authorized hosted checks passed password verification with synthetic delivery, canonical session issuance, reset invalidation and revocation. Separate durable workspace checks passed two-tenant denial, exact environment filtering, idempotency, last-admin protection and correlation-based audit. These checks used the migration credential only in test tooling. A separate HTTPS Next.js and FastAPI process exercised the real sign-in page, both S256 provider initiation redirects, password registration and confirmation, the Credentials-issued secure cookie, empty signed-in workspace and confirmed logout. Mail delivery was synthetic and provider callbacks were not completed. Full browser and provider acceptance with dedicated runtime identities is still pending. The configured database URI cannot provision Atlas role identities. The Atlas connector authorization returned an error. Runtime startup requires the separate scoped database users. The existing local web process was preserved.
+
+P02 remains in progress. Explicit account linking, service account and delegated worker credentials, provider callback and tool integration, passkey-backed approval/apply, and full scope/audit acceptance remain open. No production or standard hosted runtime activation, external mail send or owner sign-off is claimed.
+
+### P01.4 / P02 API references - 30 November 2026
+
+The [Next.js reference](apps/web/src/lib/web-openapi.ts) documents the browser-facing HTTP routes and reuses the canonical administration and version schemas. [FastAPI](services/api/src/shipsense_api/main.py) groups diagnostics, sessions, authentication and workspace operations. Workspace OpenAPI requires the signed service credential and a session handle together. Both Swagger pages link to their own OpenAPI document. [Development URLs and setup](docs/developer-setup.md#api-references)
+
+Quality and unit checks passed. Chrome executed the web connectivity check and FastAPI liveness check from their respective Swagger pages on ports 3000 and 8000. Both returned 200. [Web spec regression](apps/web/tests/web-openapi.test.ts) and [FastAPI spec regression](services/api/tests/test_swagger_reference.py) cover the operation and authorization contracts.
+
+### P02.2 local hosted sign-in restored - 30 November 2026
+
+[Decision 0021](docs/decisions/0021-p02-existing-hosted-development-connection.md) authorizes using the existing hosted connection in the ignored local environment file. That setup initially fixed the database name to `shipsense-p02-test`. [Decision 0023](docs/decisions/0023-mongodb-database-selection.md) makes the target configurable. This development configuration shares a database identity. The deployment and least-privilege gates remain open.
+
+The normal development launcher served the real HTTPS sign-in page with Google, GitHub and email/password enabled. Provider discovery returned 200, both authorization starts produced the correct S256 PKCE redirects and callback URLs, and same-origin sign-out with no session returned 200. The hosted collection IDs were verified before startup. No provider account consent or external mail was exercised in this run. [Runtime configuration tests](services/api/tests/test_hosted_auth_settings.py) and [setup guide](docs/developer-setup.md#phase-2-hosted-test-database-and-sign-in)
+
+### P02.2 standard development startup - 30 November 2026
+
+The plain HTTP runner reproduced the unavailable sign-in page after the earlier HTTPS process exited. With the hosted connection opt-in enabled, the original development launcher started both services together. The separate-shell commands below replace that launcher. The explicit dev:foundation command remains available for the foundation profile.
+
+Verified npm run dev against the saved local configuration. The HTTPS sign-in page showed Google, GitHub and email/password, provider discovery returned 200, both provider starts redirected successfully, and the FastAPI liveness and readiness checks returned 200. Live account consent is still pending. [Development setup](docs/developer-setup.md#phase-2-hosted-test-database-and-sign-in)
+
+### P02.2 independent API and web development shells - 30 November 2026
+
+Use `npm run dev:api` and `npm run dev:web` in separate terminals. The [development launcher](scripts/dev.mjs) routes each command to one service. In the hosted profile, both commands use the same checkout signing material, and the web prints the HTTPS localhost address required for OAuth. The sign-in page presents Google, GitHub and email/password. Browser session controls are in the workspace. The home page's Developer tools disclosure links to both Swagger UIs.
+
+On Windows, a Python edit replaced the Uvicorn worker and liveness recovered while Next.js stayed online. A separate web edit recompiled and appeared at the same HTTPS URL without replacing the web process. The auth providers route listed all three methods. Hosted dependency readiness recovered to HTTP 200 after the API worker warmed up.
+
+### P02.2 localhost browser access - 1 December 2026
+
+A default Chrome profile rejected the running Phase 2 server's self-signed certificate. Next.js had also bound only to IPv6 on Windows. The [development launcher](scripts/dev-phase2.py) now prefers IPv4 loopback for localhost and provides `npm run dev:open` for a dedicated browser profile with a certificate key pin. The [setup guide](docs/developer-setup.md#phase-2-hosted-test-database-and-sign-in) includes the browser command and HTTPS check.
+
+After restarting Next.js, HTTPS sign-in returned 200 with the checkout certificate on both localhost and 127.0.0.1. Chrome reproduced the trust error in a default test profile and rendered all three sign-in methods with the checkout key pin. The dedicated Chrome window launched and the repository quality gate passed.
+
+### P02.2 HTTP localhost development - 1 December 2026
+
+With the owner's HTTP preference, the normal Phase 2 startup now selects `http://localhost:3000` from the checkout settings. HTTPS remains selectable through `NEXTAUTH_URL`. The [setup guide](docs/developer-setup.md#phase-2-hosted-test-database-and-sign-in) lists the two HTTP callback URLs and the separate API and web start commands.
+
+A fresh Chrome profile loaded HTTP sign-in without a certificate exception and accepted the Secure, HttpOnly CSRF cookie on localhost. Google and GitHub initiation returned HTTP callbacks with S256 PKCE and signed-out logout returned 200. Both service listeners and the web Swagger page returned 200. The OAuth app dashboard callback settings and full provider account consent remain owner acceptance items. The [web origin regression](apps/web/tests/session-bridge.test.ts), [API origin regressions](services/api/tests/test_hosted_auth_settings.py) and repository quality checks passed.
+
+### P02.2 return home after sign-out - 1 December 2026
+
+The [workspace sign-out control](apps/web/src/components/session-controls.tsx) replaces the current page with home after the API confirms revocation or reports that the browser is already signed out. The component check covered both successful responses, unconfirmed revocation, unexpected server errors, and a network failure. The running home page showed Open workspace, and a signed-out request to the workspace redirected to sign-in. Live signed-in browser acceptance remains pending.
+
+### P02.2 return to sign-in after a provider rejection - 1 December 2026
+
+The [web OAuth callback](apps/web/src/lib/server/oauth-sign-in.ts) sends rejected sign-ins to the standard sign-in page with a generic retry message. A simulated canonical denial exercised the same response used for a duplicate email and confirmed that session issuance was skipped. The callback check also preserved the accepted workspace destination and OAuth cookie cleanup. Both provider rejection URLs on the running local Next.js server returned directly to the sign-in page and rendered the retry message. Live duplicate-email provider consent remains for owner acceptance.
+
+### P02 project administration and linked account plan - 2 December 2026
+
+The owner confirmed browser login is working and specified project-scoped administration with multiple administrators and a join request path, connected Google/GitHub/password methods for one account, and secured passkey and every-call tool authorization. The [completion plan](docs/p02-project-access-and-identity-plan.md), [Decision 0022 proposal](docs/decisions/0022-p02-project-administration-and-account-linking.md), and revised [web](docs/web-implementation/p02-identity-tenancy-permissions-and-audit.md) and [backend](docs/backend-implementation/p02-identity-tenancy-permissions-and-audit.md) plans are ready for owner review. Existing tenant bootstrap and administration are still the runtime baseline. Implementation, migration and new checkpoint acceptance are pending review.

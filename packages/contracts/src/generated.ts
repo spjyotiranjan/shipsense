@@ -4,6 +4,80 @@
  */
 
 export interface paths {
+    "/api/v1/account/methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** List, connect, confirm or remove a sign-in method */
+        post: operations["account_method_api_v1_account_methods_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/provider-proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bind a validated provider callback to an account change
+         * @description BFF OAuth handler only. Uses the current browser session and a one-use method intent.
+         */
+        post: operations["provider_method_api_v1_account_provider_proof_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Manage project access, resources, approvals and history
+         * @description The command kind selects the required capability. The canonical session supplies the actor.
+         */
+        post: operations["project_api_v1_projects_actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tools/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** List the current user's authorized project inventory */
+        post: operations["tool_api_v1_tools_inventory_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/version": {
         parameters: {
             query?: never;
@@ -11,10 +85,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Version */
+        /**
+         * Read API version
+         * @description Independent of storage readiness. Accepts an optional request ID for correlation.
+         */
         get: operations["version_api_v1_version_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/callbacks/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a GitHub delivery for the configured project */
+        post: operations["callback_callbacks_github_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -28,7 +122,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Foundation */
+        /** Read foundation mode */
         get: operations["foundation_foundation_get"];
         put?: never;
         post?: never;
@@ -45,7 +139,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Live */
+        /**
+         * Check process liveness
+         * @description Returns when the FastAPI process can serve requests.
+         */
         get: operations["live_health_live_get"];
         put?: never;
         post?: never;
@@ -62,10 +159,113 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ready */
+        /**
+         * Check dependency readiness
+         * @description Returns 503 when configured MongoDB or object storage is unavailable.
+         */
         get: operations["ready_health_ready_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/auth/oauth/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start
+         * @description Requires oauth:start. Creates a one-use provider exchange for the web backend.
+         */
+        post: operations["start_internal_v1_auth_oauth_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/auth/oauth/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify
+         * @description Requires oauth:verify. Validates provider evidence and produces an issuance proof.
+         */
+        post: operations["verify_internal_v1_auth_oauth_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/auth/password/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Password
+         * @description Requires password:confirm. Consumes a one-use registration or recovery proof from the bound browser.
+         */
+        post: operations["confirm_password_internal_v1_auth_password_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/auth/password/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Password
+         * @description Requires password:start. Accepts a browser-bound registration or recovery challenge and can queue email.
+         */
+        post: operations["start_password_internal_v1_auth_password_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/auth/password/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Password
+         * @description Requires password:verify. Verifies email and password and produces an issuance proof.
+         */
+        post: operations["verify_password_internal_v1_auth_password_verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -81,7 +281,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Issue */
+        /**
+         * Issue
+         * @description Requires session:issue. Consumes the one-use authentication proof and returns a handle only to the web backend.
+         */
         post: operations["issue_internal_v1_auth_session_issue_post"];
         delete?: never;
         options?: never;
@@ -98,7 +301,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Resolve */
+        /**
+         * Resolve
+         * @description Requires session:resolve. Verifies the active handle and returns bounded session timestamps.
+         */
         post: operations["resolve_internal_v1_auth_session_resolve_post"];
         delete?: never;
         options?: never;
@@ -115,8 +321,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Revoke */
+        /**
+         * Revoke
+         * @description Requires session:revoke. Commits canonical revocation and its audit receipt.
+         */
         post: operations["revoke_internal_v1_auth_session_revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/worker/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run one delegated inventory count */
+        post: operations["count_internal_v1_worker_inventory_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -127,9 +353,107 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddResource */
+        AddResource: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "addResource";
+            /** Name */
+            name: string;
+            /**
+             * Production
+             * @default false
+             */
+            production: boolean;
+            /**
+             * Project
+             * Format: uuid
+             */
+            project: string;
+            /**
+             * Resource
+             * @enum {string}
+             */
+            resource: "team" | "service" | "environment" | "serviceAccount";
+            /** Team */
+            team?: string | null;
+        };
         /** ApiError */
         ApiError: {
             error: components["schemas"]["ErrorDetail"];
+        };
+        /** ApprovalTarget */
+        ApprovalTarget: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "apply" | "approveStart" | "declineProposal";
+            /**
+             * Project
+             * Format: uuid
+             */
+            project: string;
+            /**
+             * Proposal
+             * Format: uuid
+             */
+            proposal: string;
+        };
+        /** AuthenticationProof */
+        AuthenticationProof: {
+            /**
+             * Proofid
+             * Format: uuid
+             */
+            proofId: string;
+        };
+        /** Begin */
+        Begin: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "beginMethod";
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "add" | "remove";
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "google" | "github" | "password";
+            /**
+             * Verifywith
+             * @enum {string}
+             */
+            verifyWith: "google" | "github" | "password";
+        };
+        /** BeginPasswordFlow */
+        BeginPasswordFlow: {
+            /** Browser */
+            browser: string;
+            /** Email */
+            email: string;
+            /**
+             * Fullname
+             * @default
+             */
+            fullName: string;
+            /**
+             * Password
+             * @default
+             */
+            password: string;
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "register" | "reset";
         };
         /** BridgeFailure */
         BridgeFailure: {
@@ -140,6 +464,131 @@ export interface components {
              * @enum {string}
              */
             state: "denied" | "unavailable";
+        };
+        /** Cancel */
+        Cancel: {
+            /**
+             * Intent
+             * Format: uuid
+             */
+            intent: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "cancelMethod" | "confirmMethod" | "sendMailbox";
+        };
+        /** Ceremony */
+        Ceremony: {
+            /**
+             * Challenge
+             * Format: uuid
+             */
+            challenge: string;
+            /** Credential */
+            credential: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ceremony";
+        };
+        /** ChangeMember */
+        ChangeMember: {
+            /**
+             * Account
+             * Format: uuid
+             */
+            account: string;
+            /** Grants */
+            grants: components["schemas"]["Grant"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "setGrants";
+            /**
+             * Project
+             * Format: uuid
+             */
+            project: string;
+            /** Revision */
+            revision: number;
+        };
+        /** ConfirmPasswordFlow */
+        ConfirmPasswordFlow: {
+            /** Browser */
+            browser: string;
+            /** Password */
+            password: string;
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "register" | "reset";
+            /** Token */
+            token: string;
+        };
+        /** Count */
+        Count: {
+            /**
+             * Job
+             * Format: uuid
+             */
+            job: string;
+        };
+        /** Create */
+        Create: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "create";
+            /** Name */
+            name: string;
+            /**
+             * Requestid
+             * Format: uuid
+             */
+            requestId: string;
+        };
+        /** Dashboard */
+        Dashboard: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "dashboard";
+        };
+        /** DelegateInventory */
+        DelegateInventory: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "delegateInventory";
+            /**
+             * Project
+             * Format: uuid
+             */
+            project: string;
+            /**
+             * Worker
+             * Format: uuid
+             */
+            worker: string;
+        };
+        /** Enroll */
+        Enroll: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "enroll";
+            /** Token */
+            token: string;
         };
         /** Environment */
         Environment: {
@@ -246,6 +695,20 @@ export interface components {
              */
             service: "shipsense-api";
         };
+        /** Grant */
+        Grant: {
+            /** Environment */
+            environment?: string | null;
+            /** Expires */
+            expires?: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "administrator" | "reader" | "developer" | "approver" | "auditor";
+            /** Service */
+            service?: string | null;
+        };
         /** HumanPrincipal */
         HumanPrincipal: {
             /**
@@ -322,11 +785,70 @@ export interface components {
             /** Teams */
             teams: components["schemas"]["Team"][];
         };
+        /** Inventory */
+        Inventory: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "inventory";
+            /**
+             * Project
+             * Format: uuid
+             */
+            project: string;
+        };
+        /** Invite */
+        Invite: {
+            /**
+             * Account
+             * Format: uuid
+             */
+            account: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "invite";
+            /**
+             * Project
+             * Format: uuid
+             */
+            project: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "administrator" | "reader" | "developer" | "approver" | "auditor";
+        };
         /** IssuedSession */
         IssuedSession: {
             /** Handle */
             handle: string;
             snapshot: components["schemas"]["SessionSnapshot"];
+        };
+        /** Join */
+        Join: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "join";
+            /** Token */
+            token: string;
+        };
+        /** JoinLink */
+        JoinLink: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "revokeLink" | "rotateLink";
+            /**
+             * Project
+             * Format: uuid
+             */
+            project: string;
         };
         /** LivenessResponse */
         LivenessResponse: {
@@ -336,6 +858,60 @@ export interface components {
              * @constant
              */
             status: "alive";
+        };
+        /** Members */
+        Members: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "members";
+            /**
+             * Project
+             * Format: uuid
+             */
+            project: string;
+        };
+        /** MethodList */
+        MethodList: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "methods";
+        };
+        /** OAuthProof */
+        OAuthProof: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "google" | "github";
+            /** State */
+            state: string;
+            /** Token */
+            token: string;
+        };
+        /** OAuthStart */
+        OAuthStart: {
+            /** Nonce */
+            nonce?: string | null;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "google" | "github";
+            /** State */
+            state: string;
+        };
+        /** OAuthStarted */
+        OAuthStarted: {
+            /**
+             * Accepted
+             * @default true
+             * @constant
+             */
+            accepted: true;
         };
         /** Organization */
         Organization: {
@@ -394,6 +970,33 @@ export interface components {
              * Format: uuid
              */
             tenantId: string;
+        };
+        /** PasswordProof */
+        PasswordProof: {
+            /**
+             * Intent
+             * Format: uuid
+             */
+            intent: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "mailboxProof" | "verifyPassword";
+            /** Password */
+            password: string;
+            /**
+             * Token
+             * @default
+             */
+            token: string;
+        };
+        /** PasswordSignIn */
+        PasswordSignIn: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
         };
         /** PrincipalSubject */
         PrincipalSubject: {
@@ -474,6 +1077,80 @@ export interface components {
              */
             tenantId: string;
         };
+        /** Proposals */
+        Proposals: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "proposals";
+            /**
+             * Project
+             * Format: uuid
+             */
+            project: string;
+        };
+        /** Propose */
+        Propose: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Environment
+             * Format: uuid
+             */
+            environment: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "propose";
+            /**
+             * Project
+             * Format: uuid
+             */
+            project: string;
+            /**
+             * Service
+             * Format: uuid
+             */
+            service: string;
+        };
+        /** ProviderFinish */
+        ProviderFinish: {
+            /**
+             * Intent
+             * Format: uuid
+             */
+            intent: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "providerFinish";
+            proof: components["schemas"]["OAuthProof"];
+        };
+        /** ProviderStart */
+        ProviderStart: {
+            /**
+             * Intent
+             * Format: uuid
+             */
+            intent: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "providerStart";
+            /** Nonce */
+            nonce?: string | null;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "google" | "github";
+            /** State */
+            state: string;
+        };
         /** ReadinessResponse */
         ReadinessResponse: {
             /**
@@ -482,6 +1159,25 @@ export interface components {
              * @constant
              */
             status: "ready";
+        };
+        /** Review */
+        Review: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "accept" | "approveRequest" | "decline" | "rejectRequest" | "revokeInvite" | "withdraw";
+            /**
+             * Request
+             * Format: uuid
+             */
+            request: string;
+            /**
+             * Role
+             * @default reader
+             * @enum {string}
+             */
+            role: "administrator" | "reader" | "developer" | "approver" | "auditor";
         };
         /** RevokedResponse */
         RevokedResponse: {
@@ -872,6 +1568,33 @@ export interface components {
              */
             updatedAt: string;
         };
+        /** TeamMemberChange */
+        TeamMemberChange: {
+            /**
+             * Account
+             * Format: uuid
+             */
+            account: string;
+            /** Active */
+            active: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "setTeamMember";
+            /**
+             * Project
+             * Format: uuid
+             */
+            project: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Team
+             * Format: uuid
+             */
+            team: string;
+        };
         /** TeamMembership */
         TeamMembership: {
             /**
@@ -936,6 +1659,31 @@ export interface components {
              */
             teamId: string;
         };
+        /** Timeline */
+        Timeline: {
+            /** Before */
+            before?: string | null;
+            /** Correlation */
+            correlation?: string | null;
+            /** Environment */
+            environment?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "audit";
+            /**
+             * Project
+             * Format: uuid
+             */
+            project: string;
+            /** Service */
+            service?: string | null;
+            /** Since */
+            since?: string | null;
+            /** Until */
+            until?: string | null;
+        };
         /** VersionResponse */
         VersionResponse: {
             /**
@@ -967,6 +1715,366 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    account_method_api_v1_account_methods_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MethodList"] | components["schemas"]["Begin"] | components["schemas"]["Cancel"] | components["schemas"]["PasswordProof"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Sign in again. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Action or resource unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The command conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INVALID_REQUEST",
+                     *         "message": "The request is invalid.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR",
+                     *         "message": "The request could not be completed.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Storage or verification unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    provider_method_api_v1_account_provider_proof_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderStart"] | components["schemas"]["ProviderFinish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Sign in again. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Action or resource unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The command conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INVALID_REQUEST",
+                     *         "message": "The request is invalid.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR",
+                     *         "message": "The request could not be completed.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Storage or verification unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    project_api_v1_projects_actions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Dashboard"] | components["schemas"]["Create"] | components["schemas"]["Inventory"] | components["schemas"]["Members"] | components["schemas"]["Invite"] | components["schemas"]["JoinLink"] | components["schemas"]["Join"] | components["schemas"]["Review"] | components["schemas"]["ChangeMember"] | components["schemas"]["TeamMemberChange"] | components["schemas"]["AddResource"] | components["schemas"]["Timeline"] | components["schemas"]["Propose"] | components["schemas"]["DelegateInventory"] | components["schemas"]["Proposals"] | components["schemas"]["ApprovalTarget"] | components["schemas"]["Enroll"] | components["schemas"]["Ceremony"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Sign in again. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Action or resource unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The command conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INVALID_REQUEST",
+                     *         "message": "The request is invalid.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR",
+                     *         "message": "The request could not be completed.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Storage or verification unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    tool_api_v1_tools_inventory_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Inventory"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Sign in again. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Action or resource unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The command conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INVALID_REQUEST",
+                     *         "message": "The request is invalid.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR",
+                     *         "message": "The request could not be completed.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Storage or verification unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     version_api_v1_version_get: {
         parameters: {
             query?: never;
@@ -993,6 +2101,64 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["VersionResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INVALID_REQUEST",
+                     *         "message": "The request is invalid.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR",
+                     *         "message": "The request could not be completed.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    callback_callbacks_github_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Unprocessable Content */
@@ -1238,6 +2404,406 @@ export interface operations {
             };
         };
     };
+    start_internal_v1_auth_oauth_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthStarted"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeFailure"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INVALID_REQUEST",
+                     *         "message": "The request is invalid.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR",
+                     *         "message": "The request could not be completed.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeFailure"];
+                };
+            };
+        };
+    };
+    verify_internal_v1_auth_oauth_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthProof"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthenticationProof"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeFailure"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INVALID_REQUEST",
+                     *         "message": "The request is invalid.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR",
+                     *         "message": "The request could not be completed.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeFailure"];
+                };
+            };
+        };
+    };
+    confirm_password_internal_v1_auth_password_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmPasswordFlow"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthStarted"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeFailure"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INVALID_REQUEST",
+                     *         "message": "The request is invalid.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR",
+                     *         "message": "The request could not be completed.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeFailure"];
+                };
+            };
+        };
+    };
+    start_password_internal_v1_auth_password_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BeginPasswordFlow"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthStarted"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeFailure"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INVALID_REQUEST",
+                     *         "message": "The request is invalid.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR",
+                     *         "message": "The request could not be completed.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeFailure"];
+                };
+            };
+        };
+    };
+    verify_password_internal_v1_auth_password_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordSignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthenticationProof"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeFailure"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INVALID_REQUEST",
+                     *         "message": "The request is invalid.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR",
+                     *         "message": "The request could not be completed.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeFailure"];
+                };
+            };
+        };
+    };
     issue_internal_v1_auth_session_issue_post: {
         parameters: {
             query?: never;
@@ -1474,6 +3040,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BridgeFailure"];
+                };
+            };
+        };
+    };
+    count_internal_v1_worker_inventory_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Count"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INVALID_REQUEST",
+                     *         "message": "The request is invalid.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR",
+                     *         "message": "The request could not be completed.",
+                     *         "requestId": "req-local-001",
+                     *         "retryable": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };

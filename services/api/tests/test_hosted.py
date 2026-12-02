@@ -131,14 +131,14 @@ class HostedConfigurationTests(unittest.TestCase):
             ):
                 self.assertEqual(api.get("/health/ready").status_code, 503)
 
-    def test_database_base_and_profile_validate_the_final_target_before_clients(self):
-        for base in ("ShipSense", "shipsense-local", "a" * 57):
+    def test_exact_database_name_and_profile_validate_before_clients(self):
+        for name in ("ShipSense", "shipsense-temp", "a" * 63):
             settings = HostedSettings.from_environment(
-                environment() | {"SHIPSENSE_MONGODB_DATABASE": base, "SHIPSENSE_PROFILE": "local"}
+                environment() | {"SHIPSENSE_MONGODB_DATABASE": name, "SHIPSENSE_PROFILE": "local"}
             )
-            self.assertEqual(settings.effective_database, base + "-local")
+            self.assertEqual(settings.mongodb_database, name)
         for changed in (
-            {"SHIPSENSE_MONGODB_DATABASE": "a" * 58},
+            {"SHIPSENSE_MONGODB_DATABASE": "a" * 64},
             {"SHIPSENSE_MONGODB_DATABASE": "admin"},
             {"SHIPSENSE_MONGODB_DATABASE": "base/other"},
             {"SHIPSENSE_PROFILE": ""},
@@ -189,7 +189,7 @@ class HostedLifecycleTests(unittest.IsolatedAsyncioTestCase):
         mongo.__getitem__ = Mock(return_value=Mock(fixtures=Mock(find_one=read)))
         with patch("shipsense_api.hosted.AsyncMongoClient", return_value=mongo) as factory:
             runtime = await HostedReadiness.from_environment(environment())
-        mongo.__getitem__.assert_called_once_with("shipsense_development-local")
+        mongo.__getitem__.assert_called_once_with(environment()["SHIPSENSE_MONGODB_DATABASE"])
         options = factory.call_args.kwargs
         self.assertTrue(options["tls"])
         self.assertFalse(options["tlsAllowInvalidCertificates"])

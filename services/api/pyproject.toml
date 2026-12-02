@@ -11,6 +11,7 @@ dependencies = [
     "pyjwt==2.15.1",
     "cryptography==50.0.2",
     "httpx==0.28.1",
+    "webauthn>=3.0.1",
 ]
 
 [tool.uv.sources]

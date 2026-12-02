@@ -2,6 +2,9 @@
   "name": "shipsense",
   "version": "0.1.0",
   "private": true,
+  "scarfSettings": {
+    "enabled": false
+  },
   "packageManager": "npm@11.19.0",
   "engines": {
     "node": "26.7.0",
@@ -12,6 +15,10 @@
     "packages/contracts"
   ],
   "scripts": {
+    "dev": "node scripts/dev.mjs web",
+    "dev:web": "node scripts/dev.mjs web",
+    "dev:api": "node scripts/dev.mjs api",
+    "dev:open": "node scripts/dev.mjs open",
     "bootstrap": "python scripts/workspace.py bootstrap",
     "check": "npm run quality",
     "test:unit": "python scripts/workspace.py unit",

@@ -20,6 +20,17 @@ class IdentityContractTests(unittest.TestCase):
                 "/internal/v1/auth/session/resolve",
                 "/internal/v1/auth/session/revoke",
                 "/internal/v1/auth/session/issue",
+                "/internal/v1/auth/oauth/start",
+                "/internal/v1/auth/oauth/verify",
+                "/internal/v1/auth/password/start",
+                "/internal/v1/auth/password/confirm",
+                "/internal/v1/auth/password/verify",
+                "/api/v1/projects/actions",
+                "/api/v1/account/methods",
+                "/api/v1/account/provider-proof",
+                "/api/v1/tools/inventory",
+                "/callbacks/github",
+                "/internal/v1/worker/inventory",
             },
         )
         definitions = schema["components"]["schemas"]
@@ -40,7 +51,9 @@ class IdentityContractTests(unittest.TestCase):
         with TestClient(app) as client:
             for path in (
                 "/api/v1/me",
-                "/api/v1/tenants/example/projects",
+                "/api/v1/tenants/00000000-0000-4000-8000-000000000001/context",
+                "/api/v1/tenants/00000000-0000-4000-8000-000000000001/administration",
+                "/api/v1/tenants/00000000-0000-4000-8000-000000000001/audit",
                 "/internal/v1/auth/provider-exchanges",
             ):
                 for method in (client.get, client.post):

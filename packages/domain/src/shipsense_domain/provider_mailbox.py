@@ -31,8 +31,6 @@ def google_mailbox(claims: Mapping[str, object]) -> ProviderMailbox | None:
     """Consume claims only after the OAuth/OIDC verifier approves the exchange."""
     subject = claims.get("sub")
     email = _email_address(claims.get("email"))
-    hosted_domain = claims.get("hd")
-    hosted = isinstance(hosted_domain, str) and bool(hosted_domain.strip())
     if (
         not isinstance(subject, str)
         or not 1 <= len(subject) <= 255
@@ -41,7 +39,6 @@ def google_mailbox(claims: Mapping[str, object]) -> ProviderMailbox | None:
         or any(char.isspace() for char in subject)
         or email is None
         or claims.get("email_verified") is not True
-        or not (email.lower().endswith("@gmail.com") or hosted)
     ):
         return None
     return ProviderMailbox(ProviderSubject("google", subject), email)

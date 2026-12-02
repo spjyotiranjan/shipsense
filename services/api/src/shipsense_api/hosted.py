@@ -14,6 +14,7 @@ from pymongo.server_api import ServerApi
 from shipsense_local.adapters import BoundedObjects, private_s3
 from shipsense_local.config import LocalFailure
 
+from shipsense_api.mongo_database import validate_database_name
 from shipsense_api.readiness_runtime import DependencyReadiness
 
 
@@ -83,20 +84,7 @@ class HostedSettings(BaseModel):
     @field_validator("mongodb_database")
     @classmethod
     def database_name(cls, value: str) -> str:
-        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,62}", value) or value.lower() in {
-            "admin",
-            "config",
-            "local",
-        }:
-            raise ValueError("INVALID_HOSTED_CONFIG")
-        return value
-
-    @property
-    def effective_database(self) -> str:
-        name = f"{self.mongodb_database}-{self.profile}"
-        if len(name.encode("utf-8")) > 63:
-            raise LocalFailure("HOSTED_CONFIG_INVALID")
-        return name
+        return validate_database_name(value)
 
     @field_validator("r2_endpoint")
     @classmethod
@@ -138,8 +126,6 @@ class HostedSettings(BaseModel):
                     for field in cls.model_fields
                 }
             )
-            # Validate the final target before constructing any clients.
-            settings.effective_database
             return settings
         except ValidationError, ValueError:
             raise LocalFailure("HOSTED_CONFIG_INVALID") from None
@@ -149,7 +135,7 @@ class HostedClients:
     """Lazy pooled Mongo and private R2 clients; readiness performs only reads."""
 
     def __init__(self, settings: HostedSettings) -> None:
-        database = settings.effective_database
+        database = settings.mongodb_database
         self.mongo: AsyncMongoClient[dict[str, Any]] = AsyncMongoClient(
             settings.mongodb_uri.get_secret_value(),
             tls=True,

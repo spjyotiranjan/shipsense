@@ -55,11 +55,9 @@ export function SessionControls() {
         value &&
         typeof value === "object" &&
         "state" in value &&
-        value.state === "revoked"
+        (value.state === "revoked" || value.state === "signed_out")
       ) {
-        setMessage(
-          "Signed out of ShipSense. Your provider account remains separate.",
-        );
+        window.location.replace("/");
       } else if (
         response.status === 503 &&
         value &&

@@ -125,3 +125,49 @@ class AzureEmail:
         except httpx.HTTPError, TimeoutError:
             pass
         return EmailSubmission("unknown", attempt_id)
+
+    async def operation(self, operation_id: UUID) -> Literal["accepted", "rejected", "unknown"]:
+        """Inspect the fixed operation endpoint without scheduling another send."""
+        path = f"/emails/operations/{operation_id}?api-version=2025-09-01"
+        timestamp = formatdate(usegmt=True)
+        digest = base64.b64encode(hashlib.sha256(b"").digest()).decode("ascii")
+        host = self.endpoint.removeprefix("https://")
+        signed = f"GET\n{path}\n{timestamp};{host};{digest}".encode("ascii")
+        signature = base64.b64encode(hmac.digest(self._key, signed, "sha256")).decode("ascii")
+        try:
+            async with (
+                asyncio.timeout(_TIMEOUT_SECONDS),
+                httpx.AsyncClient(follow_redirects=False, trust_env=False) as client,
+                client.stream(
+                    "GET",
+                    self.endpoint + path,
+                    headers={
+                        "Accept-Encoding": "identity",
+                        "x-ms-date": timestamp,
+                        "x-ms-content-sha256": digest,
+                        "Authorization": (
+                            "HMAC-SHA256 SignedHeaders=x-ms-date;host;x-ms-content-sha256&Signature="
+                            + signature
+                        ),
+                    },
+                ) as response,
+            ):
+                if (
+                    response.status_code != 200
+                    or response.headers.get("content-encoding", "identity") != "identity"
+                ):
+                    return "unknown"
+                payload = bytearray()
+                async for part in response.aiter_bytes():
+                    if len(payload) + len(part) > 8192:
+                        return "unknown"
+                    payload.extend(part)
+            data = json.loads(payload)
+            if isinstance(data, dict):
+                if data.get("status") == "Succeeded":
+                    return "accepted"
+                if data.get("status") in ("Failed", "Canceled"):
+                    return "rejected"
+        except httpx.HTTPError, TimeoutError, ValueError, TypeError:
+            pass
+        return "unknown"

@@ -4,6 +4,8 @@
 **Prerequisites:** P01.
 **Phase outcome:** denied access never exposes another tenant; all material decisions have correlated audit records.
 
+**2 December 2026 plan review:** [Project administration, connected sign-in and action authorization](../docs/p02-project-access-and-identity-plan.md) proposes project-scoped administration, project invitations and join requests, linked login methods, and stronger runtime acceptance for tool permissions and passkey approvals. See [Decision 0022](../docs/decisions/0022-p02-project-administration-and-account-linking.md) for the accepted design. Implementation and acceptance evidence are tracked in the [project access runtime record](../PROJECT_STATUS.md#p02-project-access-runtime). The checkpoint gates below remain active.
+
 ## Purpose and scope
 
 Enforce identity and authorization consistently across the web, API, workers, connectors, and AI tools.
@@ -36,6 +38,8 @@ Enforce identity and authorization consistently across the web, API, workers, co
 ### P02.2 — Implement login/session and token validation across web, API, workers, and provider callbacks
 
 **Status:** In progress. The disabled-by-default [session bridge](../docs/session-bridge.md) implements cookie-only NextAuth handling, bounded expiry, BFF service credentials and canonical authority ports under [Decision 0010](../docs/decisions/0010-p02-session-bridge.md). [Web](../apps/web/tests/session-bridge.test.ts) and [API](../services/api/tests/test_session_bridge.py) tests cover synthetic authority, actual credential interoperability and failure boundaries. The canonical lifecycle/atomic audit contract slice was also accepted and merged in [PR #12](https://github.com/spjyotiranjan/shipsense/pull/12), with [exact-head clearance](https://github.com/spjyotiranjan/shipsense/pull/12#issuecomment-6820359498). An isolated local runtime now connects session issuance, resolution and revoke through FastAPI and Next.js with synthetic sign-in proofs. Default authority is disabled. Real provider/password proof creation, worker/callback isolation and external revocation proof remain pending.
+The [local HTTPS runtime](../docs/decisions/0021-p02-existing-hosted-development-connection.md) now starts the real sign-in flows on the configured hosted test database. [Live verification](../PROJECT_STATUS.md#p022-local-hosted-sign-in-restored---30-november-2026) covers provider initiation and signed-out logout. Live account consent, email delivery and checkpoint acceptance are pending.
+
 **Expected result:** Implement login/session and token validation across web, API, workers, and provider callbacks.
 
 **Acceptance criteria**
