@@ -4,8 +4,9 @@ import re
 import time
 from collections.abc import Callable
 from typing import Literal, Protocol
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
@@ -17,6 +18,8 @@ from shipsense_api.service_credentials import (
     ServiceKey,
     verify_service_credential,
 )
+
+AUTH_ROUTE_PREFIX = "/internal/v1/auth"
 
 
 class AuthorityUnavailable(Exception):
@@ -51,6 +54,21 @@ class SessionSnapshot(BaseModel):
             raise SessionDenied()
 
 
+class SessionIssueRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    proofId: UUID
+
+
+class IssuedSession(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    handle: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$", repr=False)
+    snapshot: SessionSnapshot
+
+
+class SessionIssuer(Protocol):
+    async def issue(self, proof_id: UUID, correlation_id: str) -> IssuedSession: ...
+
+
 class RevokedResponse(BaseModel):
     state: Literal["revoked"] = "revoked"
 
@@ -80,13 +98,15 @@ def session_router(
     authority: SessionAuthority | None = None,
     keys: dict[str, ServiceKey] | None = None,
     clock: Callable[[], int] = lambda: int(time.time()),
+    *,
+    issuer: SessionIssuer | None = None,
 ) -> APIRouter:
     # No environment switch can install a permissive adapter. Composition of a
     # durable authority and active public registry is a separately gated change.
     canonical = authority if authority is not None else UnavailableSessionAuthority()
     registry = dict(keys or {})
     router = APIRouter(
-        prefix="/internal/v1/auth",
+        prefix=AUTH_ROUTE_PREFIX,
         tags=["Session bridge"],
         dependencies=[
             Depends(
@@ -106,6 +126,7 @@ def session_router(
                 requestId=request.state.request_id,
             ).model_dump(),
             status_code=status,
+            headers={"Cache-Control": "no-store"},
         )
 
     def authenticate(request: Request, scope: Scope) -> None:
@@ -138,10 +159,31 @@ def session_router(
 
     @router.post("/session/resolve", response_model=SessionSnapshot, responses=responses)
     async def resolve(request: Request, body: SessionRequest) -> object:
+        """Requires session:resolve. Verifies the active handle and returns bounded session timestamps."""
         return await perform(request, body, "session:resolve")
 
     @router.post("/session/revoke", response_model=RevokedResponse, responses=responses)
     async def revoke(request: Request, body: SessionRequest) -> object:
+        """Requires session:revoke. Commits canonical revocation and its audit receipt."""
         return await perform(request, body, "session:revoke")
+
+    @router.post("/session/issue", response_model=IssuedSession, responses=responses)
+    async def issue(request: Request, response: Response, body: SessionIssueRequest) -> object:
+        """Requires session:issue. Consumes the one-use authentication proof and returns a handle only to the web backend."""
+        try:
+            authenticate(request, "session:issue")
+        except InvalidServiceCredential:
+            return failure(request, 401)
+        if issuer is None:
+            return failure(request, 503)
+        try:
+            issued = await issuer.issue(body.proofId, request.state.request_id)
+            issued.snapshot.check(clock())
+        except SessionDenied:
+            return failure(request, 401)
+        except Exception:
+            return failure(request, 503)
+        response.headers["Cache-Control"] = "no-store"
+        return issued
 
     return router

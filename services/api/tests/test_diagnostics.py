@@ -120,6 +120,9 @@ class DiagnosticTests(unittest.TestCase):
             self.assertEqual(response.status_code, 500)
             self.assertEqual(ApiError.model_validate(response.json()).error.code, "INTERNAL_ERROR")
             self.assertEqual(missing.status_code, 404)
+            self.assertIn("event=http.request", str(logs.output))
+            self.assertIn("route=/test-error", str(logs.output))
+            self.assertIn("duration_ms=", str(logs.output))
             for private in ("private-dsn-value", "private-query-value", "private-path-value"):
                 self.assertNotIn(private, response.text + missing.text + str(logs.output))
 

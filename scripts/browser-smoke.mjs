@@ -120,7 +120,8 @@ try {
     const message = JSON.parse(data);
     if (
       message.method === "Network.responseReceived" &&
-      message.params.response.url === "http://127.0.0.1:3000/api/foundation"
+      message.params.response.url ===
+        "http://127.0.0.1:3000/api/health/connection"
     )
       responses++;
     const request = pending.get(message.id);
@@ -133,6 +134,8 @@ try {
   await call("Page.enable");
   await call("Network.enable");
   await call("Page.navigate", { url: "http://127.0.0.1:3000" });
+  await waitFor("!!document.querySelector('.developer-tools summary')");
+  await evaluate("document.querySelector('.developer-tools').open = true");
   await waitFor("!!document.querySelector('.retry-button')");
   console.log("BROWSER_READY");
   for await (const command of createInterface({ input: process.stdin })) {

@@ -8,6 +8,16 @@ ShipSense links existing CI/CD and operations systems around the evidence → hy
 
 Use Next.js/TypeScript for the web and its web-facing backend layer, FastAPI/Python for the main API, MongoDB for application data, R2 for bounded objects, LangChain/LangGraph/OpenAI API for AI, OpenAPI/Swagger for API docs, Jira for customer integration, and Azure for deployment. Release 1 includes GitHub, GitHub Actions, Jira, Azure deployments and Vercel deployments. Decisions 0001–0002 are the architecture baseline; P01 validates region, tier and cost before paid provisioning. Do not silently swap the chosen stack.
 
+## Product phase completion
+
+- At the start of each planning or implementation turn, read this file and every applicable nested `AGENTS.md`. Read the roadmap, project status, relevant phase criteria, development workflow, developer setup and affected implementation plans before deciding the work.
+- Use phase names for planning, acceptance, and historical evidence. Name application code, environment variables, and development commands for the features they operate. Use one development workflow as the product grows.
+- Deliver each phase as a usable product increment. Wire the web entry points, API, durable storage, authorization, audit, and provider behavior required by that phase into the normal application runtime. Users must be able to exercise the phase from the website with its intended development setup. A simple interface is sufficient. Visual polish can follow.
+- For Phase 2, the web must support real sign-in, persistent tenant membership and resource permissions, and the authorized administration, approval and audit flows in the phase criteria. Seeded session cookies and fixture-only controls do not satisfy the product requirements.
+- Use fixtures, spikes and automated checks as development evidence. Continue through the real product wiring and provide a runnable feature for the owner to test manually. Describe blocked or unfinished flows explicitly. Close a phase only when its required flows work through the normal web and API entry points and manual acceptance is recorded.
+
+- For local authentication, use the existing hosted MongoDB connection in .env.local as authorized in [Decision 0021](docs/decisions/0021-p02-existing-hosted-development-connection.md). Set `SHIPSENSE_MONGODB_DATABASE` to the exact application database under [Decision 0023](docs/decisions/0023-mongodb-database-selection.md). Use `shipsense-temp` for disposable verification.
+
 ## Work method
 
 1. Select the smallest ready subphase by ID. Check its detailed acceptance criteria in `Phases/`, its prerequisite, and the current status in `PROJECT_STATUS.md`.
@@ -28,8 +38,8 @@ Use Next.js/TypeScript for the web and its web-facing backend layer, FastAPI/Pyt
 - Do not issue direct production writes from the AI agent. Production actions require the action framework, deterministic policy, eligibility, approvals, and provider authority.
 - Version model, prompts, tools, policies, and replay fixtures for AI evaluation. An unsafe individual case blocks promotion even if averages improve.
 - Keep public OpenAPI accurate; use contract checks when API shapes change. Keep accessibility and degraded-state behavior in each UI slice.
+- Include safe console diagnostics in every implementation. Log service boundaries and actionable failures with a stable event, reason and correlation ID. Verify that diagnostics redact sensitive data. See [Decision 0024](docs/decisions/0024-console-logging-and-database-preflight.md).
 
 ## Current state
 
-P00 planning is complete; P01 is in progress. P01.1/P01.2 and the credential-free P01.4 diagnostic slice are merged. Historical synthetic P01.3/P01.4 proof is accepted; their later PRs remain unmerged. Hosted MongoDB/private R2 configuration and existing integration tests are retained without container fixtures. Integration CI is credential-free; no separate hosted-verification result/approval is an acceptance gate. Current-revision review, acceptance and full phase exit remain pending; consult PROJECT_STATUS.md.
-
+Read `PROJECT_STATUS.md` for the current phase, outstanding product flows and acceptance evidence.

@@ -3,9 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Developer foundation | ShipSense",
-  description:
-    "ShipSense local developer foundation. No live service data is connected.",
+  title: "ShipSense",
   robots: { index: false, follow: false },
 };
 

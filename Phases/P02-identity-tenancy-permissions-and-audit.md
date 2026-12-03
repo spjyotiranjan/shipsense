@@ -4,6 +4,8 @@
 **Prerequisites:** P01.
 **Phase outcome:** denied access never exposes another tenant; all material decisions have correlated audit records.
 
+**2 December 2026 plan review:** [Project administration, connected sign-in and action authorization](../docs/p02-project-access-and-identity-plan.md) proposes project-scoped administration, project invitations and join requests, linked login methods, and stronger runtime acceptance for tool permissions and passkey approvals. See [Decision 0022](../docs/decisions/0022-p02-project-administration-and-account-linking.md) for the accepted design. Implementation and acceptance evidence are tracked in the [project access runtime record](../PROJECT_STATUS.md#p02-project-access-runtime). The checkpoint gates below remain active.
+
 ## Purpose and scope
 
 Enforce identity and authorization consistently across the web, API, workers, connectors, and AI tools.
@@ -22,7 +24,7 @@ Enforce identity and authorization consistently across the web, API, workers, co
 
 ### P02.1 — Define organizations, projects, teams, services, environments, users, roles, and service accounts
 
-**Status:** In progress. Schema/role foundation is implemented in [`packages/domain`](../packages/domain/README.md), with canonical OpenAPI/TypeScript schemas and [targeted negatives](../packages/domain/tests/test_identity.py). No administration routes, persistent mutations or authenticated UI are delivered; the bounded foundation was accepted through [PR #10](https://github.com/spjyotiranjan/shipsense/pull/10), while full checkpoint exit proof remains pending. See the checkpoint record in `../PROJECT_STATUS.md`.
+**Status:** In review. Persistent project administration, invitations, join requests and role grants are available in the workspace. See the [runtime evidence](../PROJECT_STATUS.md#p02-project-access-runtime).
 **Expected result:** Define organizations, projects, teams, services, environments, users, roles, and service accounts.
 
 **Acceptance criteria**
@@ -35,7 +37,8 @@ Enforce identity and authorization consistently across the web, API, workers, co
 
 ### P02.2 — Implement login/session and token validation across web, API, workers, and provider callbacks
 
-**Status:** In progress. The disabled-by-default [session bridge](../docs/session-bridge.md) implements cookie-only NextAuth handling, bounded expiry, BFF service credentials and canonical authority ports under [Decision 0010](../docs/decisions/0010-p02-session-bridge.md). [Web](../apps/web/tests/session-bridge.test.ts) and [API](../services/api/tests/test_session_bridge.py) tests cover synthetic authority, actual credential interoperability and failure boundaries. Real providers, persistent authority, worker/callback isolation and external revocation proof remain pending; this is not checkpoint completion.
+**Status:** In review. Google, GitHub and password sign-in, linked methods and canonical session revocation are wired through the web and API. Live provider consent and Azure delivery remain acceptance checks. See the [runtime evidence](../PROJECT_STATUS.md#p02-project-access-runtime).
+
 **Expected result:** Implement login/session and token validation across web, API, workers, and provider callbacks.
 
 **Acceptance criteria**
@@ -48,7 +51,7 @@ Enforce identity and authorization consistently across the web, API, workers, co
 
 ### P02.3 — Enforce tenant/resource/environment permissions at every API and tool call; test negative cases
 
-**Status:** Not started.
+**Status:** In review. Project APIs and tools resolve scoped authority at execution time. Disposable database tests cover project isolation and delegated access boundaries. See the [runtime evidence](../PROJECT_STATUS.md#p02-project-access-runtime).
 **Expected result:** Enforce tenant/resource/environment permissions at every API and tool call; test negative cases.
 
 **Acceptance criteria**
@@ -61,7 +64,7 @@ Enforce identity and authorization consistently across the web, API, workers, co
 
 ### P02.4 — Add policy decisions, separation of duties, expiring approvals, and step-up for sensitive actions
 
-**Status:** Not started.
+**Status:** In review. The workspace supports durable approval and application of an exact change with independent review and passkey verification. Owner acceptance with an HTTPS authenticator remains open. See the [runtime evidence](../PROJECT_STATUS.md#p02-project-access-runtime).
 **Expected result:** Add policy decisions, separation of duties, expiring approvals, and step-up for sensitive actions.
 
 **Acceptance criteria**
@@ -74,7 +77,7 @@ Enforce identity and authorization consistently across the web, API, workers, co
 
 ### P02.5 — Record immutable-at-application-level audit events; plan tamper evidence and export
 
-**Status:** In progress. The [canonical session transaction contract](../docs/session-bridge.md#verification-and-remaining-gates) requires redacted correlated audit before releasing resolve/revoke success, with [synthetic rollback/race tests](../services/api/tests/test_canonical_sessions.py). No durable adapter, tenant reconstruction, database concurrency/restart proof or archive is claimed.
+**Status:** In review. Session and project changes persist correlated audit records. Project history is available through the workspace. Review the phase criteria for tamper-evidence and export design acceptance. See the [runtime evidence](../PROJECT_STATUS.md#p02-project-access-runtime).
 **Expected result:** Record immutable-at-application-level audit events; plan tamper evidence and export.
 
 **Acceptance criteria**
@@ -88,6 +91,6 @@ Enforce identity and authorization consistently across the web, API, workers, co
 ## Phase review record
 
 - Reviewer and date: _pending_
-- Evidence links: _pending_
+- Evidence links: [Runtime verification](../PROJECT_STATUS.md#p02-project-access-runtime) and [development verification](../PROJECT_STATUS.md#development-runtime-cleanup---3-december-2026).
 - Open risks and owner: _pending_
-- Decision: _pending_
+- Decision: In review. Close after owner browser acceptance, passing current-revision CI and independent review.

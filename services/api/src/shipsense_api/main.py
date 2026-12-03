@@ -1,10 +1,12 @@
-"""Credential-free local diagnostic API; no domain authorization exceptions."""
+"""ShipSense API composition, request diagnostics and public contracts."""
 
+import asyncio
 import logging
 import os
 import re
+import time
 from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 from typing import Literal
 from uuid import uuid4
@@ -12,10 +14,12 @@ from uuid import uuid4
 from fastapi import FastAPI, Header, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
 from shipsense_domain.models import IdentityContract
+from shipsense_domain.sessions import AUTH_CORRELATION_ID
+from starlette._utils import get_route_path
 from starlette.exceptions import HTTPException
 
+from shipsense_api.access_routes import access_router
 from shipsense_api.diagnostics import (
     ApiError,
     ErrorDetail,
@@ -25,14 +29,19 @@ from shipsense_api.diagnostics import (
     VersionResponse,
 )
 from shipsense_api.hosted import HostedReadiness
+from shipsense_api.hosted_auth_runtime import hosted_auth_runtime
+from shipsense_api.oauth_routes import oauth_router
+from shipsense_api.reference_access import reference_router
 from shipsense_api.service_credentials import ServiceKey
-from shipsense_api.session_bridge import SessionAuthority, session_router
+from shipsense_api.session_bridge import (
+    AUTH_ROUTE_PREFIX,
+    SessionAuthority,
+    SessionIssuer,
+    session_router,
+)
+from shipsense_api.telemetry import logger
 
-LOGGER = logging.getLogger("shipsense.diagnostics")
-LOGGER.setLevel(logging.INFO)
-if not LOGGER.handlers:
-    LOGGER.addHandler(logging.StreamHandler())
-LOGGER.propagate = False
+LOGGER = logger.getChild("diagnostics")
 REQUEST_ID_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
 VERSION = "0.1.0-dev"
 
@@ -76,21 +85,25 @@ def error_contract(status: int) -> dict[str, object]:
     return {"model": ApiError, "content": {"application/json": {"example": example}}}
 
 
-class FoundationResponse(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-    service: Literal["shipsense-api"] = "shipsense-api"
-    mode: Literal["local-foundation"] = "local-foundation"
-
-
 def create_app(
     readiness: ReadinessGate | None = None,
     *,
     session_authority: SessionAuthority | None = None,
+    session_issuer: SessionIssuer | None = None,
     service_keys: dict[str, ServiceKey] | None = None,
 ) -> FastAPI:
     # This package has no production configuration or adapters yet.
     if os.environ.get("SHIPSENSE_PROFILE", "local") != "local":
-        raise RuntimeError("SHIPSENSE_PROFILE must be local for the foundation.")
+        raise RuntimeError("SHIPSENSE_PROFILE must be local.")
+
+    configured_auth = session_authority is None and session_issuer is None and service_keys is None
+    hosted_auth = hosted_auth_runtime(os.environ) if configured_auth else None
+    if hosted_auth is not None:
+        session_authority, session_issuer, service_keys = (
+            hosted_auth.authority,
+            hosted_auth.issuer,
+            hosted_auth.keys,
+        )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -104,11 +117,22 @@ def create_app(
                 # log validation errors, paths, dependency addresses or secrets.
                 LOGGER.info("dependency_adapters=unavailable")
         app.state.dependency_runtime = runtime
+        outbox = (
+            asyncio.create_task(hosted_auth.passwords.run_outbox())
+            if hosted_auth is not None and hosted_auth.passwords is not None
+            else None
+        )
         try:
             yield
         finally:
             app.state.readiness_gate = ReadinessGate()
             app.state.dependency_runtime = None
+            if outbox is not None:
+                outbox.cancel()
+                with suppress(asyncio.CancelledError):
+                    await outbox
+            if hosted_auth is not None:
+                await hosted_auth.close()
             if runtime is not None:
                 try:
                     await runtime.close()
@@ -116,7 +140,32 @@ def create_app(
                     LOGGER.info("dependency_adapters=shutdown_failed")
 
     app = FastAPI(
-        title="ShipSense local diagnostics",
+        title="ShipSense FastAPI Backend",
+        description=(
+            "Canonical diagnostics, internal authentication, sessions and protected workspace "
+            "operations. Workspace calls require both a route-scoped web service credential and "
+            "the canonical session handle. Use the Next.js reference for browser-facing routes."
+        ),
+        openapi_tags=[
+            {"name": "Diagnostics", "description": "Version, liveness and storage readiness."},
+            {"name": "Session bridge", "description": "BFF-only canonical sessions."},
+            {
+                "name": "Authentication",
+                "description": "BFF-only OAuth and password proof exchanges.",
+            },
+            {
+                "name": "Workspace",
+                "description": "Protected project access, account methods, approvals and audit.",
+            },
+        ],
+        swagger_ui_parameters={
+            "docExpansion": "list",
+            "displayRequestDuration": True,
+            "persistAuthorization": False,
+            "queryConfigEnabled": False,
+            "validatorUrl": None,
+        },
+        swagger_ui_oauth2_redirect_url=None,
         version="0.1.0",
         responses={422: error_contract(422), 500: error_contract(500)},
         lifespan=lifespan,
@@ -127,9 +176,15 @@ def create_app(
     async def correlation(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
+        started = time.monotonic()
         supplied = request.headers.getlist("x-request-id")
-        valid = len(supplied) == 1 and re.fullmatch(REQUEST_ID_PATTERN, supplied[0]) is not None
-        request.state.request_id = supplied[0] if valid else "req-" + uuid4().hex
+        # Use the same ASGI root-path handling as the router.
+        auth = get_route_path(request.scope).startswith(AUTH_ROUTE_PREFIX + "/")
+        pattern = AUTH_CORRELATION_ID if auth else REQUEST_ID_PATTERN
+        valid = len(supplied) == 1 and re.fullmatch(pattern, supplied[0]) is not None
+        request.state.request_id = (
+            supplied[0] if valid else (str(uuid4()) if auth else "req-" + uuid4().hex)
+        )
         if supplied and not valid:
             response: Response = safe_error(request, 422)
         else:
@@ -140,7 +195,26 @@ def create_app(
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["Cache-Control"] = "no-store"
         # Never log URL/query/header values, rejected payloads or exception text.
-        LOGGER.info("request_id=%s status=%d", request.state.request_id, response.status_code)
+        route = getattr(request.scope.get("route"), "path", "<unmatched>")
+        method = (
+            request.method
+            if request.method in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
+            else "OTHER"
+        )
+        request_id = (
+            request.state.request_id
+            if auth or not valid or re.fullmatch(AUTH_CORRELATION_ID, request.state.request_id)
+            else "<client-provided>"
+        )
+        LOGGER.log(
+            logging.ERROR if response.status_code >= 500 else logging.INFO,
+            "event=http.request request_id=%s method=%s route=%s status=%d duration_ms=%.1f",
+            request_id,
+            method,
+            route,
+            response.status_code,
+            (time.monotonic() - started) * 1000,
+        )
         return response
 
     @app.exception_handler(RequestValidationError)
@@ -153,6 +227,9 @@ def create_app(
 
     @app.get(
         "/api/v1/version",
+        tags=["Diagnostics"],
+        summary="Read API version",
+        description="Independent of storage readiness. Accepts an optional request ID for correlation.",
         response_model=VersionResponse,
         responses={
             200: {
@@ -178,6 +255,9 @@ def create_app(
 
     @app.get(
         "/health/live",
+        tags=["Diagnostics"],
+        summary="Check process liveness",
+        description="Returns when the FastAPI process can serve requests.",
         response_model=LivenessResponse,
         responses={200: {"content": {"application/json": {"example": {"status": "alive"}}}}},
     )
@@ -186,6 +266,9 @@ def create_app(
 
     @app.get(
         "/health/ready",
+        tags=["Diagnostics"],
+        summary="Check dependency readiness",
+        description="Returns 503 when configured MongoDB or object storage is unavailable.",
         response_model=ReadinessResponse,
         responses={
             503: error_contract(503),
@@ -197,16 +280,26 @@ def create_app(
             return safe_error(request, 503)
         return ReadinessResponse()
 
-    @app.get("/foundation", response_model=FoundationResponse)
-    def foundation() -> FoundationResponse:
-        # Explicit public local diagnostic: no customer data or dependencies.
-        return FoundationResponse()
+    app.include_router(session_router(session_authority, service_keys, issuer=session_issuer))
+    app.include_router(
+        oauth_router(
+            hosted_auth.exchange if hosted_auth else None,
+            service_keys,
+            hosted_auth.passwords if hosted_auth else None,
+        )
+    )
 
-    app.include_router(session_router(session_authority, service_keys))
+    app.include_router(access_router(hosted_auth, service_keys, os.environ.get("NEXTAUTH_URL", "")))
 
-    # Publish shared schema contracts without exposing an unauthenticated domain
-    # route or suggesting that sessions/administration have been implemented.
+    app.include_router(reference_router(hosted_auth.workspaces if hosted_auth else None))
+
+    # Publish the shared domain models without exposing an unauthenticated domain route.
     schema = app.openapi()
+    # Workspace authority requires both headers. Model the conjunction in OpenAPI.
+    for path in schema["paths"].values():
+        for operation in path.values():
+            if "Workspace" in operation.get("tags", []):
+                operation["security"] = [{"BffServiceCredential": [], "ShipSenseSession": []}]
     identity_schema = IdentityContract.model_json_schema(
         ref_template="#/components/schemas/{model}"
     )

@@ -76,9 +76,7 @@ a:hover {
   display: inline-flex;
   align-items: center;
 }
-.mode-label,
-.supporting,
-.site-footer {
+.supporting {
   color: var(--muted);
 }
 main {
@@ -110,11 +108,7 @@ p {
   margin: 0;
   max-width: 70ch;
 }
-.intro {
-  color: var(--muted);
-  font-size: 1.125rem;
-}
-.foundation-state {
+.connection-state {
   margin-top: 2.5rem;
   padding: 1.75rem;
   background: var(--surface);
@@ -141,31 +135,6 @@ dd {
 .supporting {
   font-size: 0.9375rem;
 }
-.boundaries,
-.next-step {
-  margin-top: 2.5rem;
-}
-.boundary-list {
-  list-style: none;
-  padding: 0;
-  margin: 1.25rem 0 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.75rem;
-}
-.boundary-list p,
-.next-step p {
-  color: var(--muted);
-}
-.next-step {
-  padding-top: 1.75rem;
-  border-top: 1px solid var(--line);
-}
-.site-footer {
-  padding-block: 1.5rem;
-  border-top: 1px solid var(--line);
-  font-size: 0.875rem;
-}
 @media (max-width: 40rem) {
   .shell {
     width: calc(100% - 2rem);
@@ -173,16 +142,12 @@ dd {
   main {
     padding-block: 2rem;
   }
-  .foundation-state {
+  .connection-state {
     padding: 1.25rem;
   }
   dl > div {
     grid-template-columns: 1fr;
     gap: 0.25rem;
-  }
-  .boundary-list {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
   }
 }
 .connection-status {
@@ -220,5 +185,92 @@ dd {
 @media (forced-colors: active) {
   .retry-button {
     border-color: ButtonText;
+  }
+}
+
+.session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.password-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 28rem;
+  margin-block: 1rem;
+}
+
+.password-form label {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.password-form input,
+.password-form select {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  padding-inline: 0.75rem;
+  color: inherit;
+  background: var(--surface);
+  font: inherit;
+}
+
+.password-form .retry-button {
+  justify-self: start;
+  margin: 0;
+}
+
+.auth-page {
+  max-width: 30rem;
+}
+
+.auth-page .connection-state {
+  padding: 1.5rem 0 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.social-sign-in .retry-button {
+  margin: 0;
+}
+
+.social-sign-in [role="status"]:not(:empty) {
+  margin-top: 0.75rem;
+}
+
+.developer-tools {
+  margin-top: 2rem;
+}
+
+.auth-page .connection-state .session-actions button {
+  min-height: 2.75rem;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.auth-page .connection-state .session-actions button:disabled {
+  color: var(--muted);
+  cursor: wait;
+}
+
+.auth-page > a {
+  display: inline-block;
+}
+
+@media (max-width: 29rem) {
+  .social-sign-in .session-actions {
+    display: grid;
   }
 }

@@ -42,7 +42,10 @@ export function isVersion(
   );
 }
 
-export async function readBoundedJson(response: Response): Promise<unknown> {
+export async function readBoundedJson(
+  response: Response,
+  maxBytes = 4096,
+): Promise<unknown> {
   if (
     response.headers.get("content-type")?.split(";")[0].trim() !==
     "application/json"
@@ -51,7 +54,7 @@ export async function readBoundedJson(response: Response): Promise<unknown> {
     throw new Error("Invalid diagnostic content");
   }
   const length = response.headers.get("content-length");
-  if (length && (!/^\d+$/.test(length) || Number(length) > 4096)) {
+  if (length && (!/^\d+$/.test(length) || Number(length) > maxBytes)) {
     await response.body?.cancel();
     throw new Error("Invalid diagnostic size");
   }
@@ -64,7 +67,7 @@ export async function readBoundedJson(response: Response): Promise<unknown> {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 4096) throw new Error("Invalid diagnostic size");
+      if (size > maxBytes) throw new Error("Invalid diagnostic size");
       chunks.push(value);
     }
     const body = new Uint8Array(size);

@@ -1,4 +1,4 @@
-"""Strict identity records and explicit scopes for the P02 foundation.
+"""Strict identity records and explicit authorization scopes.
 
 These are domain contracts, not authenticated HTTP inputs. Identity resolution
 and transactional persistence must validate references before accepting writes.

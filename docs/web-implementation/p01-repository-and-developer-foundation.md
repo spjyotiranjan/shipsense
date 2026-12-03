@@ -32,6 +32,6 @@ Unexercised live MongoDB/R2 permissions and private-object policy remain coverag
 
 ## Web behavior
 
-Next.js owns presentation and the backend-for-frontend. The browser uses the same-origin `/api/foundation` route; its server-only transport calls FastAPI with fixed origin, redirect refusal, bounded body/timeout, response schema validation and correlation. Only the API origin reaches the web server; MongoDB/R2 secrets never do. Connected indicates API reachability, not dependency readiness or customer recovery.
+Next.js owns presentation and the backend-for-frontend. The browser uses the same-origin `/api/health/connection` route; its server-only transport calls FastAPI with fixed origin, redirect refusal, bounded body/timeout, response schema validation and correlation. Only the API origin reaches the web server; MongoDB/R2 secrets never do. Connected indicates API reachability, not dependency readiness or customer recovery.
 
 Keep loading/success/unavailable states, explicit retry, cleared stale success, disabled duplicate attempts and cancellation/late-result suppression. Preserve request-reference errors, keyboard focus, responsive layout and no-JavaScript behavior. Existing component tests cover malformed/oversized/slow/cancelled transport and stale attempts; direct browser smoke covers actual built UI success/failure/recovery. Keep the current simple functional UI; no redesign is part of P01.

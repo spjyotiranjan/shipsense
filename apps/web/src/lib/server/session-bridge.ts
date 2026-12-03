@@ -89,7 +89,7 @@ function snapshot(token: JWT): Snapshot {
 
 export async function cookieToken(
   request: Request,
-  secret: string,
+  secret: string | undefined,
 ): Promise<JWT | null> {
   const cookies = sessionCookies(request);
   const token = [...cookies.entries()]
@@ -97,6 +97,7 @@ export async function cookieToken(
     .map(([, value]) => value)
     .join("");
   if (!token) return null;
+  if (!secret || secret.length < 32) throw new Error("SESSION_DENIED");
   const decoded = await decode({ token, secret });
   if (
     !decoded ||
@@ -146,6 +147,7 @@ export function bridgeOptions(secret: string, canonical: JWT): NextAuthOptions {
       async decode(params) {
         const token = await decode(params);
         if (!token) return null;
+        if (!secret || secret.length < 32) throw new Error("SESSION_DENIED");
         if (
           typeof token.exp !== "number" ||
           !Number.isSafeInteger(token.exp) ||
@@ -215,13 +217,25 @@ type LibraryHandler = (
   options: NextAuthOptions,
 ) => Promise<Response>;
 
+function signOutOrigin(request: Request, configuredOrigin: string | undefined) {
+  if (configuredOrigin) return configuredOrigin;
+  const host = request.headers.get("host");
+  if (host === "localhost:3000" || host === "127.0.0.1:3000")
+    return "http://" + host;
+  const requestOrigin = new URL(request.url).origin;
+  return requestOrigin === "http://localhost:3000" ||
+    requestOrigin === "http://127.0.0.1:3000"
+    ? requestOrigin
+    : undefined;
+}
+
 export async function bridgeRequest(
   request: Request,
   action: string,
   authority: SessionAuthority,
   secret: string | undefined,
   library: LibraryHandler,
-  expectedOrigin = new URL(request.url).origin,
+  expectedOrigin: string | null = new URL(request.url).origin,
 ): Promise<Response> {
   const correlation = crypto.randomUUID();
   function reply(state: string, status: number): Response {
@@ -236,7 +250,8 @@ export async function bridgeRequest(
   const signout = action === "signout" && request.method === "POST";
   if (
     signout &&
-    (request.headers.get("origin") !== expectedOrigin ||
+    (request.headers.get("origin") !==
+      signOutOrigin(request, expectedOrigin ?? undefined) ||
       request.headers.get("content-type") !== "application/json")
   )
     return reply("denied", 403);
@@ -244,7 +259,6 @@ export async function bridgeRequest(
     return reply("unavailable", 503);
   let token: JWT | null;
   try {
-    if (!secret || secret.length < 32) throw new Error();
     token = await cookieToken(request, secret);
   } catch {
     const response = reply(
@@ -255,12 +269,11 @@ export async function bridgeRequest(
     return response;
   }
   if (signout) {
+    if (!token) return reply("signed_out", 200);
     let confirmed = false;
     try {
-      if (token) {
-        await authority.revoke(token.handle as string, correlation);
-        confirmed = true;
-      }
+      await authority.revoke(token.handle as string, correlation);
+      confirmed = true;
     } catch {
       /* Cookie deletion is not durable revocation confirmation. */
     }

@@ -1,6 +1,62 @@
 {
   "components": {
     "schemas": {
+      "AddResource": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "addResource",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "production": {
+            "default": false,
+            "title": "Production",
+            "type": "boolean"
+          },
+          "project": {
+            "format": "uuid",
+            "title": "Project",
+            "type": "string"
+          },
+          "resource": {
+            "enum": [
+              "team",
+              "service",
+              "environment",
+              "serviceAccount"
+            ],
+            "title": "Resource",
+            "type": "string"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          }
+        },
+        "required": [
+          "project",
+          "kind",
+          "resource",
+          "name"
+        ],
+        "title": "AddResource",
+        "type": "object"
+      },
       "ApiError": {
         "additionalProperties": false,
         "properties": {
@@ -12,6 +68,138 @@
           "error"
         ],
         "title": "ApiError",
+        "type": "object"
+      },
+      "ApprovalTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "approveStart",
+              "apply",
+              "declineProposal"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "project": {
+            "format": "uuid",
+            "title": "Project",
+            "type": "string"
+          },
+          "proposal": {
+            "format": "uuid",
+            "title": "Proposal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "kind",
+          "proposal"
+        ],
+        "title": "ApprovalTarget",
+        "type": "object"
+      },
+      "AuthenticationProof": {
+        "properties": {
+          "proofId": {
+            "format": "uuid",
+            "title": "Proofid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proofId"
+        ],
+        "title": "AuthenticationProof",
+        "type": "object"
+      },
+      "Begin": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "beginMethod",
+            "title": "Kind",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "add",
+              "remove"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "target": {
+            "enum": [
+              "google",
+              "github",
+              "password"
+            ],
+            "title": "Target",
+            "type": "string"
+          },
+          "verifyWith": {
+            "enum": [
+              "google",
+              "github",
+              "password"
+            ],
+            "title": "Verifywith",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "target",
+          "purpose",
+          "verifyWith"
+        ],
+        "title": "Begin",
+        "type": "object"
+      },
+      "BeginPasswordFlow": {
+        "additionalProperties": false,
+        "properties": {
+          "browser": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Browser",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "fullName": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Fullname",
+            "type": "string"
+          },
+          "password": {
+            "default": "",
+            "maxLength": 128,
+            "title": "Password",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "register",
+              "reset"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose",
+          "email",
+          "browser"
+        ],
+        "title": "BeginPasswordFlow",
         "type": "object"
       },
       "BridgeFailure": {
@@ -34,6 +222,243 @@
           "requestId"
         ],
         "title": "BridgeFailure",
+        "type": "object"
+      },
+      "Cancel": {
+        "additionalProperties": false,
+        "properties": {
+          "intent": {
+            "format": "uuid",
+            "title": "Intent",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "cancelMethod",
+              "confirmMethod",
+              "sendMailbox"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "intent",
+          "kind"
+        ],
+        "title": "Cancel",
+        "type": "object"
+      },
+      "Ceremony": {
+        "additionalProperties": false,
+        "properties": {
+          "challenge": {
+            "format": "uuid",
+            "title": "Challenge",
+            "type": "string"
+          },
+          "credential": {
+            "additionalProperties": true,
+            "title": "Credential",
+            "type": "object"
+          },
+          "kind": {
+            "const": "ceremony",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "challenge",
+          "credential"
+        ],
+        "title": "Ceremony",
+        "type": "object"
+      },
+      "ChangeMember": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "format": "uuid",
+            "title": "Account",
+            "type": "string"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/Grant"
+            },
+            "maxItems": 32,
+            "title": "Grants",
+            "type": "array"
+          },
+          "kind": {
+            "const": "setGrants",
+            "title": "Kind",
+            "type": "string"
+          },
+          "project": {
+            "format": "uuid",
+            "title": "Project",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project",
+          "kind",
+          "revision",
+          "account",
+          "grants"
+        ],
+        "title": "ChangeMember",
+        "type": "object"
+      },
+      "ConfirmPasswordFlow": {
+        "additionalProperties": false,
+        "properties": {
+          "browser": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Browser",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 15,
+            "title": "Password",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "register",
+              "reset"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "token": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose",
+          "token",
+          "password",
+          "browser"
+        ],
+        "title": "ConfirmPasswordFlow",
+        "type": "object"
+      },
+      "Count": {
+        "additionalProperties": false,
+        "properties": {
+          "job": {
+            "format": "uuid",
+            "title": "Job",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job"
+        ],
+        "title": "Count",
+        "type": "object"
+      },
+      "Create": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "create",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "requestId": {
+            "format": "uuid",
+            "title": "Requestid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "requestId"
+        ],
+        "title": "Create",
+        "type": "object"
+      },
+      "Dashboard": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "dashboard",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "Dashboard",
+        "type": "object"
+      },
+      "DelegateInventory": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "delegateInventory",
+            "title": "Kind",
+            "type": "string"
+          },
+          "project": {
+            "format": "uuid",
+            "title": "Project",
+            "type": "string"
+          },
+          "worker": {
+            "format": "uuid",
+            "title": "Worker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "kind",
+          "worker"
+        ],
+        "title": "DelegateInventory",
+        "type": "object"
+      },
+      "Enroll": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "enroll",
+            "title": "Kind",
+            "type": "string"
+          },
+          "token": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "token"
+        ],
+        "title": "Enroll",
         "type": "object"
       },
       "Environment": {
@@ -194,23 +619,61 @@
         "title": "ErrorDetail",
         "type": "object"
       },
-      "FoundationResponse": {
+      "Grant": {
         "additionalProperties": false,
         "properties": {
-          "mode": {
-            "const": "local-foundation",
-            "default": "local-foundation",
-            "title": "Mode",
+          "environment": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
+          "expires": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires"
+          },
+          "role": {
+            "enum": [
+              "administrator",
+              "reader",
+              "developer",
+              "approver",
+              "auditor"
+            ],
+            "title": "Role",
             "type": "string"
           },
           "service": {
-            "const": "shipsense-api",
-            "default": "shipsense-api",
-            "title": "Service",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
           }
         },
-        "title": "FoundationResponse",
+        "required": [
+          "role"
+        ],
+        "title": "Grant",
         "type": "object"
       },
       "HumanPrincipal": {
@@ -384,6 +847,130 @@
         "title": "IdentityContract",
         "type": "object"
       },
+      "Inventory": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "inventory",
+            "title": "Kind",
+            "type": "string"
+          },
+          "project": {
+            "format": "uuid",
+            "title": "Project",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "kind"
+        ],
+        "title": "Inventory",
+        "type": "object"
+      },
+      "Invite": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "format": "uuid",
+            "title": "Account",
+            "type": "string"
+          },
+          "kind": {
+            "const": "invite",
+            "title": "Kind",
+            "type": "string"
+          },
+          "project": {
+            "format": "uuid",
+            "title": "Project",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "administrator",
+              "reader",
+              "developer",
+              "approver",
+              "auditor"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "kind",
+          "account",
+          "role"
+        ],
+        "title": "Invite",
+        "type": "object"
+      },
+      "IssuedSession": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/SessionSnapshot"
+          }
+        },
+        "required": [
+          "handle",
+          "snapshot"
+        ],
+        "title": "IssuedSession",
+        "type": "object"
+      },
+      "Join": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "join",
+            "title": "Kind",
+            "type": "string"
+          },
+          "token": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "token"
+        ],
+        "title": "Join",
+        "type": "object"
+      },
+      "JoinLink": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "rotateLink",
+              "revokeLink"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "project": {
+            "format": "uuid",
+            "title": "Project",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "kind"
+        ],
+        "title": "JoinLink",
+        "type": "object"
+      },
       "LivenessResponse": {
         "additionalProperties": false,
         "properties": {
@@ -395,6 +982,121 @@
           }
         },
         "title": "LivenessResponse",
+        "type": "object"
+      },
+      "Members": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "members",
+            "title": "Kind",
+            "type": "string"
+          },
+          "project": {
+            "format": "uuid",
+            "title": "Project",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "kind"
+        ],
+        "title": "Members",
+        "type": "object"
+      },
+      "MethodList": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "methods",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "MethodList",
+        "type": "object"
+      },
+      "OAuthProof": {
+        "additionalProperties": false,
+        "properties": {
+          "provider": {
+            "enum": [
+              "google",
+              "github"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "state": {
+            "pattern": "^[A-Za-z0-9_-]{32,256}$",
+            "title": "State",
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 8192,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "state",
+          "token"
+        ],
+        "title": "OAuthProof",
+        "type": "object"
+      },
+      "OAuthStart": {
+        "additionalProperties": false,
+        "properties": {
+          "nonce": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_-]{32,256}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nonce"
+          },
+          "provider": {
+            "enum": [
+              "google",
+              "github"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "state": {
+            "pattern": "^[A-Za-z0-9_-]{32,256}$",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "state"
+        ],
+        "title": "OAuthStart",
+        "type": "object"
+      },
+      "OAuthStarted": {
+        "properties": {
+          "accepted": {
+            "const": true,
+            "default": true,
+            "title": "Accepted",
+            "type": "boolean"
+          }
+        },
+        "title": "OAuthStarted",
         "type": "object"
       },
       "Organization": {
@@ -490,6 +1192,66 @@
           "tenantId"
         ],
         "title": "OrganizationScope",
+        "type": "object"
+      },
+      "PasswordProof": {
+        "additionalProperties": false,
+        "properties": {
+          "intent": {
+            "format": "uuid",
+            "title": "Intent",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "verifyPassword",
+              "mailboxProof"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
+          "token": {
+            "default": "",
+            "maxLength": 43,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "intent",
+          "kind",
+          "password"
+        ],
+        "title": "PasswordProof",
+        "type": "object"
+      },
+      "PasswordSignIn": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "PasswordSignIn",
         "type": "object"
       },
       "PrincipalSubject": {
@@ -614,6 +1376,138 @@
         "title": "ProjectScope",
         "type": "object"
       },
+      "Proposals": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "proposals",
+            "title": "Kind",
+            "type": "string"
+          },
+          "project": {
+            "format": "uuid",
+            "title": "Project",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "kind"
+        ],
+        "title": "Proposals",
+        "type": "object"
+      },
+      "Propose": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "environment": {
+            "format": "uuid",
+            "title": "Environment",
+            "type": "string"
+          },
+          "kind": {
+            "const": "propose",
+            "title": "Kind",
+            "type": "string"
+          },
+          "project": {
+            "format": "uuid",
+            "title": "Project",
+            "type": "string"
+          },
+          "service": {
+            "format": "uuid",
+            "title": "Service",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "kind",
+          "service",
+          "environment",
+          "enabled"
+        ],
+        "title": "Propose",
+        "type": "object"
+      },
+      "ProviderFinish": {
+        "additionalProperties": false,
+        "properties": {
+          "intent": {
+            "format": "uuid",
+            "title": "Intent",
+            "type": "string"
+          },
+          "kind": {
+            "const": "providerFinish",
+            "title": "Kind",
+            "type": "string"
+          },
+          "proof": {
+            "$ref": "#/components/schemas/OAuthProof"
+          }
+        },
+        "required": [
+          "intent",
+          "kind",
+          "proof"
+        ],
+        "title": "ProviderFinish",
+        "type": "object"
+      },
+      "ProviderStart": {
+        "additionalProperties": false,
+        "properties": {
+          "intent": {
+            "format": "uuid",
+            "title": "Intent",
+            "type": "string"
+          },
+          "kind": {
+            "const": "providerStart",
+            "title": "Kind",
+            "type": "string"
+          },
+          "nonce": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_-]{32,256}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nonce"
+          },
+          "provider": {
+            "enum": [
+              "google",
+              "github"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "state": {
+            "pattern": "^[A-Za-z0-9_-]{32,256}$",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "intent",
+          "kind",
+          "provider",
+          "state"
+        ],
+        "title": "ProviderStart",
+        "type": "object"
+      },
       "ReadinessResponse": {
         "additionalProperties": false,
         "properties": {
@@ -625,6 +1519,46 @@
           }
         },
         "title": "ReadinessResponse",
+        "type": "object"
+      },
+      "Review": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "accept",
+              "decline",
+              "withdraw",
+              "approveRequest",
+              "rejectRequest",
+              "revokeInvite"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "request": {
+            "format": "uuid",
+            "title": "Request",
+            "type": "string"
+          },
+          "role": {
+            "default": "reader",
+            "enum": [
+              "administrator",
+              "reader",
+              "developer",
+              "approver",
+              "auditor"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "request"
+        ],
+        "title": "Review",
         "type": "object"
       },
       "RevokedResponse": {
@@ -1152,6 +2086,21 @@
         "title": "ServiceScope",
         "type": "object"
       },
+      "SessionIssueRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "proofId": {
+            "format": "uuid",
+            "title": "Proofid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proofId"
+        ],
+        "title": "SessionIssueRequest",
+        "type": "object"
+      },
       "SessionRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1275,6 +2224,50 @@
         "title": "Team",
         "type": "object"
       },
+      "TeamMemberChange": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "format": "uuid",
+            "title": "Account",
+            "type": "string"
+          },
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "setTeamMember",
+            "title": "Kind",
+            "type": "string"
+          },
+          "project": {
+            "format": "uuid",
+            "title": "Project",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "team": {
+            "format": "uuid",
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "kind",
+          "team",
+          "account",
+          "active",
+          "revision"
+        ],
+        "title": "TeamMemberChange",
+        "type": "object"
+      },
       "TeamMembership": {
         "additionalProperties": false,
         "properties": {
@@ -1369,6 +2362,99 @@
         "title": "TeamSubject",
         "type": "object"
       },
+      "Timeline": {
+        "additionalProperties": false,
+        "properties": {
+          "before": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "correlation": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation"
+          },
+          "environment": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
+          "kind": {
+            "const": "audit",
+            "title": "Kind",
+            "type": "string"
+          },
+          "project": {
+            "format": "uuid",
+            "title": "Project",
+            "type": "string"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "project",
+          "kind"
+        ],
+        "title": "Timeline",
+        "type": "object"
+      },
       "VersionResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1407,20 +2493,497 @@
     },
     "securitySchemes": {
       "BffServiceCredential": {
-        "description": "Fixed RS256 BFF auth-only credential; never browser or worker authority.",
         "scheme": "bearer",
         "type": "http"
+      },
+      "ShipSenseSession": {
+        "description": "Opaque canonical session handle. The browser never sees this value.",
+        "in": "header",
+        "name": "X-ShipSense-Session",
+        "type": "apiKey"
       }
     }
   },
   "info": {
-    "title": "ShipSense local diagnostics",
+    "description": "Canonical diagnostics, internal authentication, sessions and protected workspace operations. Workspace calls require both a route-scoped web service credential and the canonical session handle. Use the Next.js reference for browser-facing routes.",
+    "title": "ShipSense FastAPI Backend",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/account/methods": {
+      "post": {
+        "operationId": "account_method_api_v1_account_methods_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "beginMethod": "#/components/schemas/Begin",
+                    "cancelMethod": "#/components/schemas/Cancel",
+                    "confirmMethod": "#/components/schemas/Cancel",
+                    "mailboxProof": "#/components/schemas/PasswordProof",
+                    "methods": "#/components/schemas/MethodList",
+                    "sendMailbox": "#/components/schemas/Cancel",
+                    "verifyPassword": "#/components/schemas/PasswordProof"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/MethodList"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Begin"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Cancel"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PasswordProof"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Account Method Api V1 Account Methods Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Sign in again."
+          },
+          "404": {
+            "description": "Action or resource unavailable."
+          },
+          "409": {
+            "description": "The command conflicts with the current state."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "The request is invalid.",
+                    "requestId": "req-local-001",
+                    "retryable": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "The request could not be completed.",
+                    "requestId": "req-local-001",
+                    "retryable": true
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "description": "Storage or verification unavailable."
+          }
+        },
+        "security": [
+          {
+            "BffServiceCredential": [],
+            "ShipSenseSession": []
+          }
+        ],
+        "summary": "List, connect, confirm or remove a sign-in method",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/api/v1/account/provider-proof": {
+      "post": {
+        "description": "BFF OAuth handler only. Uses the current browser session and a one-use method intent.",
+        "operationId": "provider_method_api_v1_account_provider_proof_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "providerFinish": "#/components/schemas/ProviderFinish",
+                    "providerStart": "#/components/schemas/ProviderStart"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ProviderStart"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ProviderFinish"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Provider Method Api V1 Account Provider Proof Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Sign in again."
+          },
+          "404": {
+            "description": "Action or resource unavailable."
+          },
+          "409": {
+            "description": "The command conflicts with the current state."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "The request is invalid.",
+                    "requestId": "req-local-001",
+                    "retryable": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "The request could not be completed.",
+                    "requestId": "req-local-001",
+                    "retryable": true
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "description": "Storage or verification unavailable."
+          }
+        },
+        "security": [
+          {
+            "BffServiceCredential": [],
+            "ShipSenseSession": []
+          }
+        ],
+        "summary": "Bind a validated provider callback to an account change",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/api/v1/projects/actions": {
+      "post": {
+        "description": "The command kind selects the required capability. The canonical session supplies the actor.",
+        "operationId": "project_api_v1_projects_actions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "accept": "#/components/schemas/Review",
+                    "addResource": "#/components/schemas/AddResource",
+                    "apply": "#/components/schemas/ApprovalTarget",
+                    "approveRequest": "#/components/schemas/Review",
+                    "approveStart": "#/components/schemas/ApprovalTarget",
+                    "audit": "#/components/schemas/Timeline",
+                    "ceremony": "#/components/schemas/Ceremony",
+                    "create": "#/components/schemas/Create",
+                    "dashboard": "#/components/schemas/Dashboard",
+                    "decline": "#/components/schemas/Review",
+                    "declineProposal": "#/components/schemas/ApprovalTarget",
+                    "delegateInventory": "#/components/schemas/DelegateInventory",
+                    "enroll": "#/components/schemas/Enroll",
+                    "inventory": "#/components/schemas/Inventory",
+                    "invite": "#/components/schemas/Invite",
+                    "join": "#/components/schemas/Join",
+                    "members": "#/components/schemas/Members",
+                    "proposals": "#/components/schemas/Proposals",
+                    "propose": "#/components/schemas/Propose",
+                    "rejectRequest": "#/components/schemas/Review",
+                    "revokeInvite": "#/components/schemas/Review",
+                    "revokeLink": "#/components/schemas/JoinLink",
+                    "rotateLink": "#/components/schemas/JoinLink",
+                    "setGrants": "#/components/schemas/ChangeMember",
+                    "setTeamMember": "#/components/schemas/TeamMemberChange",
+                    "withdraw": "#/components/schemas/Review"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Dashboard"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Create"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Inventory"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Members"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Invite"
+                  },
+                  {
+                    "$ref": "#/components/schemas/JoinLink"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Join"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Review"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChangeMember"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TeamMemberChange"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AddResource"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Timeline"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Propose"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DelegateInventory"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Proposals"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ApprovalTarget"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Enroll"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Ceremony"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Project Api V1 Projects Actions Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Sign in again."
+          },
+          "404": {
+            "description": "Action or resource unavailable."
+          },
+          "409": {
+            "description": "The command conflicts with the current state."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "The request is invalid.",
+                    "requestId": "req-local-001",
+                    "retryable": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "The request could not be completed.",
+                    "requestId": "req-local-001",
+                    "retryable": true
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "description": "Storage or verification unavailable."
+          }
+        },
+        "security": [
+          {
+            "BffServiceCredential": [],
+            "ShipSenseSession": []
+          }
+        ],
+        "summary": "Manage project access, resources, approvals and history",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
+    "/api/v1/tools/inventory": {
+      "post": {
+        "operationId": "tool_api_v1_tools_inventory_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Inventory"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Tool Api V1 Tools Inventory Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Sign in again."
+          },
+          "404": {
+            "description": "Action or resource unavailable."
+          },
+          "409": {
+            "description": "The command conflicts with the current state."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "The request is invalid.",
+                    "requestId": "req-local-001",
+                    "retryable": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "The request could not be completed.",
+                    "requestId": "req-local-001",
+                    "retryable": true
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "description": "Storage or verification unavailable."
+          }
+        },
+        "security": [
+          {
+            "BffServiceCredential": [],
+            "ShipSenseSession": []
+          }
+        ],
+        "summary": "List the current user's authorized project inventory",
+        "tags": [
+          "Workspace"
+        ]
+      }
+    },
     "/api/v1/version": {
       "get": {
+        "description": "Independent of storage readiness. Accepts an optional request ID for correlation.",
         "operationId": "version_api_v1_version_get",
         "parameters": [
           {
@@ -1497,18 +3060,21 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Version"
+        "summary": "Read API version",
+        "tags": [
+          "Diagnostics"
+        ]
       }
     },
-    "/foundation": {
-      "get": {
-        "operationId": "foundation_foundation_get",
+    "/callbacks/github": {
+      "post": {
+        "operationId": "callback_callbacks_github_post",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FoundationResponse"
+                  "title": "Response Callback Callbacks Github Post"
                 }
               }
             },
@@ -1551,11 +3117,15 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Foundation"
+        "summary": "Verify a GitHub delivery for the configured project",
+        "tags": [
+          "Scoped integrations"
+        ]
       }
     },
     "/health/live": {
       "get": {
+        "description": "Returns when the FastAPI process can serve requests.",
         "operationId": "live_health_live_get",
         "responses": {
           "200": {
@@ -1608,11 +3178,15 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Live"
+        "summary": "Check process liveness",
+        "tags": [
+          "Diagnostics"
+        ]
       }
     },
     "/health/ready": {
       "get": {
+        "description": "Returns 503 when configured MongoDB or object storage is unavailable.",
         "operationId": "ready_health_ready_get",
         "responses": {
           "200": {
@@ -1683,11 +3257,573 @@
             "description": "Service Unavailable"
           }
         },
-        "summary": "Ready"
+        "summary": "Check dependency readiness",
+        "tags": [
+          "Diagnostics"
+        ]
+      }
+    },
+    "/internal/v1/auth/oauth/start": {
+      "post": {
+        "description": "Requires oauth:start. Creates a one-use provider exchange for the web backend.",
+        "operationId": "start_internal_v1_auth_oauth_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeFailure"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "The request is invalid.",
+                    "requestId": "req-local-001",
+                    "retryable": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "The request could not be completed.",
+                    "requestId": "req-local-001",
+                    "retryable": true
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeFailure"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "BffServiceCredential": []
+          }
+        ],
+        "summary": "Start",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/internal/v1/auth/oauth/verify": {
+      "post": {
+        "description": "Requires oauth:verify. Validates provider evidence and produces an issuance proof.",
+        "operationId": "verify_internal_v1_auth_oauth_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthProof"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationProof"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeFailure"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "The request is invalid.",
+                    "requestId": "req-local-001",
+                    "retryable": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "The request could not be completed.",
+                    "requestId": "req-local-001",
+                    "retryable": true
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeFailure"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "BffServiceCredential": []
+          }
+        ],
+        "summary": "Verify",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/internal/v1/auth/password/confirm": {
+      "post": {
+        "description": "Requires password:confirm. Consumes a one-use registration or recovery proof from the bound browser.",
+        "operationId": "confirm_password_internal_v1_auth_password_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmPasswordFlow"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeFailure"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "The request is invalid.",
+                    "requestId": "req-local-001",
+                    "retryable": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "The request could not be completed.",
+                    "requestId": "req-local-001",
+                    "retryable": true
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeFailure"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "BffServiceCredential": []
+          }
+        ],
+        "summary": "Confirm Password",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/internal/v1/auth/password/start": {
+      "post": {
+        "description": "Requires password:start. Accepts a browser-bound registration or recovery challenge and can queue email.",
+        "operationId": "start_password_internal_v1_auth_password_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeginPasswordFlow"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeFailure"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "The request is invalid.",
+                    "requestId": "req-local-001",
+                    "retryable": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "The request could not be completed.",
+                    "requestId": "req-local-001",
+                    "retryable": true
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeFailure"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "BffServiceCredential": []
+          }
+        ],
+        "summary": "Start Password",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/internal/v1/auth/password/verify": {
+      "post": {
+        "description": "Requires password:verify. Verifies email and password and produces an issuance proof.",
+        "operationId": "verify_password_internal_v1_auth_password_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordSignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationProof"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeFailure"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "The request is invalid.",
+                    "requestId": "req-local-001",
+                    "retryable": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "The request could not be completed.",
+                    "requestId": "req-local-001",
+                    "retryable": true
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeFailure"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "BffServiceCredential": []
+          }
+        ],
+        "summary": "Verify Password",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/internal/v1/auth/session/issue": {
+      "post": {
+        "description": "Requires session:issue. Consumes the one-use authentication proof and returns a handle only to the web backend.",
+        "operationId": "issue_internal_v1_auth_session_issue_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionIssueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeFailure"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "The request is invalid.",
+                    "requestId": "req-local-001",
+                    "retryable": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "The request could not be completed.",
+                    "requestId": "req-local-001",
+                    "retryable": true
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeFailure"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "BffServiceCredential": []
+          }
+        ],
+        "summary": "Issue",
+        "tags": [
+          "Session bridge"
+        ]
       }
     },
     "/internal/v1/auth/session/resolve": {
       "post": {
+        "description": "Requires session:resolve. Verifies the active handle and returns bounded session timestamps.",
         "operationId": "resolve_internal_v1_auth_session_resolve_post",
         "requestBody": {
           "content": {
@@ -1780,6 +3916,7 @@
     },
     "/internal/v1/auth/session/revoke": {
       "post": {
+        "description": "Requires session:revoke. Commits canonical revocation and its audit receipt.",
         "operationId": "revoke_internal_v1_auth_session_revoke_post",
         "requestBody": {
           "content": {
@@ -1869,6 +4006,91 @@
           "Session bridge"
         ]
       }
+    },
+    "/internal/v1/worker/inventory": {
+      "post": {
+        "operationId": "count_internal_v1_worker_inventory_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Count"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Count Internal V1 Worker Inventory Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_REQUEST",
+                    "message": "The request is invalid.",
+                    "requestId": "req-local-001",
+                    "retryable": false
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "The request could not be completed.",
+                    "requestId": "req-local-001",
+                    "retryable": true
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Run one delegated inventory count",
+        "tags": [
+          "Scoped integrations"
+        ]
+      }
     }
-  }
+  },
+  "tags": [
+    {
+      "description": "Version, liveness and storage readiness.",
+      "name": "Diagnostics"
+    },
+    {
+      "description": "BFF-only canonical sessions.",
+      "name": "Session bridge"
+    },
+    {
+      "description": "BFF-only OAuth and password proof exchanges.",
+      "name": "Authentication"
+    },
+    {
+      "description": "Protected project access, account methods, approvals and audit.",
+      "name": "Workspace"
+    }
+  ]
 }

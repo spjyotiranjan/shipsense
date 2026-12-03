@@ -7,6 +7,8 @@ import time
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import AsyncMock
+from uuid import UUID
 
 import jwt
 from cryptography.hazmat.primitives import hashes, serialization
@@ -18,7 +20,7 @@ from shipsense_api.service_credentials import (
     ServiceKey,
     verify_service_credential,
 )
-from shipsense_api.session_bridge import SessionDenied, SessionSnapshot
+from shipsense_api.session_bridge import IssuedSession, SessionDenied, SessionSnapshot
 
 ROOT = Path(__file__).resolve().parents[3]
 HANDLE = "s" * 43
@@ -100,6 +102,50 @@ class SessionBridgeTests(unittest.TestCase):
         data = segment(header) + b"." + segment(body)
         signature = self.private.sign(data, padding.PKCS1v15(), hashes.SHA256())
         return (data + b"." + base64.urlsafe_b64encode(signature).rstrip(b"=")).decode()
+
+    def test_issuance_requires_its_own_scope_and_explicit_issuer(self):
+        proof_id = UUID(int=1)
+        payload = {"proofId": str(proof_id)}
+        path = "/internal/v1/auth/session/issue"
+        issue_token = self.token(self.claims | {"scope": "session:issue"})
+
+        class Issuer:
+            issue = AsyncMock()
+
+        issuer = Issuer()
+        issuer.issue.return_value = IssuedSession(
+            handle=HANDLE,
+            snapshot=SessionSnapshot(
+                createdAt=self.now - 1,
+                lastActivityAt=self.now - 1,
+                absoluteExpiresAt=self.now + 200,
+                idleExpiresAt=self.now + 100,
+            ),
+        )
+        with TestClient(create_app(service_keys=self.keys)) as default:
+            unavailable = default.post(
+                path, json=payload, headers={"Authorization": f"Bearer {issue_token}"}
+            )
+            self.assertEqual(unavailable.status_code, 503)
+        with TestClient(create_app(service_keys=self.keys, session_issuer=issuer)) as client:
+            wrong_scope = client.post(
+                path, json=payload, headers={"Authorization": f"Bearer {self.token()}"}
+            )
+            self.assertEqual(wrong_scope.status_code, 401)
+            issuer.issue.assert_not_awaited()
+            issued = client.post(
+                path, json=payload, headers={"Authorization": f"Bearer {issue_token}"}
+            )
+            self.assertEqual(issued.status_code, 200)
+            self.assertEqual(issued.headers["Cache-Control"], "no-store")
+            self.assertEqual(issued.json()["handle"], HANDLE)
+            self.assertEqual(issuer.issue.await_args.args[0], proof_id)
+            issuer.issue.side_effect = SessionDenied()
+            denied = client.post(
+                path, json=payload, headers={"Authorization": f"Bearer {issue_token}"}
+            )
+            self.assertEqual(denied.status_code, 401)
+            self.assertNotIn(HANDLE, denied.text)
 
     def test_valid_rotation_overlap_and_retirement(self):
         self.verify(self.token())
@@ -213,14 +259,15 @@ process.stdout.write(serviceCredential(data.key, 'session:resolve', data.now));
         authority = FixtureAuthority(self.now)
         with TestClient(create_app(session_authority=authority, service_keys=self.keys)) as client:
             path = "/internal/v1/auth/session/"
-            headers = {"Authorization": "Bearer " + self.token(), "X-Request-ID": "bridge-test"}
+            valid_id = "00000000-0000-4000-8000-000000000001"
+            headers = {"Authorization": "Bearer " + self.token(), "X-Request-ID": valid_id}
             response = client.post(path + "resolve", json={"handle": HANDLE}, headers=headers)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(
                 set(response.json()),
                 {"createdAt", "lastActivityAt", "absoluteExpiresAt", "idleExpiresAt"},
             )
-            self.assertEqual(authority.correlations, ["bridge-test"])
+            self.assertEqual(authority.correlations, [valid_id])
             authority.outage = True
             with self.assertLogs("shipsense.diagnostics", level="INFO") as logs:
                 response = client.post(path + "resolve", json={"handle": HANDLE}, headers=headers)

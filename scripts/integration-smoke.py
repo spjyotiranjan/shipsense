@@ -312,9 +312,9 @@ def smoke(directory: Path, *, hosted: bool, fail_upstream: bool) -> None:
             env | {"SHIPSENSE_API_ORIGIN": "http://127.0.0.1:8000"},
         )
         children.append(web)
-        wait_http("/api/foundation", 200, web=True)
+        wait_http("/api/health/connection", 200, web=True)
         if (
-            VersionResponse.model_validate(request("/api/foundation", 200, web=True)).version
+            VersionResponse.model_validate(request("/api/health/connection", 200, web=True)).version
             != version.version
         ):
             raise LocalFailure("WEB_API_VERSION_MISMATCH")
@@ -323,11 +323,11 @@ def smoke(directory: Path, *, hosted: bool, fail_upstream: bool) -> None:
         browser.exchange(None, "BROWSER_READY")
         browser.exchange("connected", "BROWSER_CONNECTED")
         api.stop()
-        request("/api/foundation", 502, web=True)
+        request("/api/health/connection", 502, web=True)
         browser.exchange("unavailable", "BROWSER_UNAVAILABLE")
         if fail_upstream:
             try:
-                request("/api/foundation", 200, web=True)
+                request("/api/health/connection", 200, web=True)
             except LocalFailure as error:
                 if str(error) == "SMOKE_GATE_FAILED":
                     raise LocalFailure("UPSTREAM_SUCCESS_GATE_REJECTED") from None
@@ -335,7 +335,7 @@ def smoke(directory: Path, *, hosted: bool, fail_upstream: bool) -> None:
         api = start_api(configured)
         children.append(api)
         wait_http("/health/ready", 200 if hosted else 503)
-        request("/api/foundation", 200, web=True)
+        request("/api/health/connection", 200, web=True)
         browser.exchange("recovered", "BROWSER_RECOVERED")
     except BaseException:
         primary_failed = True

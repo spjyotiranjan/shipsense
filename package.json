@@ -2,6 +2,9 @@
   "name": "shipsense",
   "version": "0.1.0",
   "private": true,
+  "scarfSettings": {
+    "enabled": false
+  },
   "packageManager": "npm@11.19.0",
   "engines": {
     "node": "26.7.0",
@@ -12,6 +15,10 @@
     "packages/contracts"
   ],
   "scripts": {
+    "dev": "node scripts/dev.mjs web",
+    "dev:web": "node scripts/dev.mjs web",
+    "dev:api": "node scripts/dev.mjs api",
+    "dev:open": "node scripts/dev.mjs open",
     "bootstrap": "python scripts/workspace.py bootstrap",
     "check": "npm run quality",
     "test:unit": "python scripts/workspace.py unit",
@@ -20,7 +27,7 @@
     "test:smoke": "uv run --frozen --package shipsense-api python scripts/integration-smoke.py",
     "contracts:generate": "uv run --frozen --package shipsense-api python -m shipsense_api.export_openapi && npm run generate --workspace packages/contracts",
     "contracts:check": "uv run --frozen python scripts/check-contracts.py",
-    "test:foundation": "uv run --frozen --package shipsense-api python -m unittest discover -s services/api/tests -v",
+    "test:api": "uv run --frozen --package shipsense-api python -m unittest discover -s services/api/tests -v",
     "test:web": "node --test apps/web/tests/*.test.ts",
     "build:web": "npm run build --workspace apps/web",
     "typecheck:web": "npm run typecheck --workspace apps/web",

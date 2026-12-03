@@ -1,6 +1,6 @@
 # ShipSense project roadmap
 
-**Planning baseline:** 23 October 2026. **Project state (11 November 2026):** P00 and P01 complete; P01.1–P01.5 accepted. The completion record is included in [PR #9](https://github.com/spjyotiranjan/shipsense/pull/9) before merging the reviewed #7 → #8 → #9 stack. See [evidence and limitations](PROJECT_STATUS.md). P02 is next; identity/reference-runtime and pre-provisioning validation remain explicit follow-on gates. Phase numbers express dependencies, not calendar promises.
+**Planning baseline:** 23 October 2026. **Project state (13 November 2026):** P00 and P01 complete; P01.1–P01.5 accepted. The completion record was included in [PR #9](https://github.com/spjyotiranjan/shipsense/pull/9) before the merge of the reviewed #7 → #8 → #9 stack. See [evidence and limitations](PROJECT_STATUS.md). P02 is in review; see the project status for outstanding acceptance. Phase numbers express dependencies, not calendar promises.
 
 ## Product outcome
 
@@ -63,7 +63,7 @@ Accepted proof: [P01.1](https://github.com/spjyotiranjan/shipsense/pull/4), [P01
 - [x] P01.4 Build Next.js shell and FastAPI health/version endpoints; document Swagger/OpenAPI contracts.
 - [x] P01.5 Create CI that builds both apps and runs contract, unit, and smoke checks.
 
-### P02 — Identity, tenancy, permissions, and audit · In progress
+### P02 — Identity, tenancy, permissions, and audit · In review
 **Prerequisite:** P01. **Exit:** denied access never exposes another tenant; all material decisions have correlated audit records.
 
 - [ ] P02.1 Define organizations, projects, teams, services, environments, users, roles, and service accounts.

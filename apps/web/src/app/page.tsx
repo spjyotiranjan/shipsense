@@ -1,60 +1,34 @@
-import { FoundationStatus } from "../components/foundation-status";
+import Link from "next/link";
+import { ConnectionStatus } from "../components/connection-status";
 
-const boundaries = [
-  {
-    name: "Web",
-    responsibility: "Presentation and the web-facing backend layer.",
-  },
-  {
-    name: "API",
-    responsibility: "Canonical contracts, permissions and domain behavior.",
-  },
-  {
-    name: "Worker",
-    responsibility: "Background processing and verification jobs.",
-  },
-] as const;
-
-export default function FoundationPage() {
+export default function HomePage() {
   return (
     <div className="shell">
       <header className="site-header">
-        <a
-          className="brand"
-          href="#main-content"
-          aria-label="ShipSense, main content"
-        >
+        <Link className="brand" href="/">
           ShipSense
-        </a>
-        <span className="mode-label">Local development</span>
+        </Link>
       </header>
       <main id="main-content" tabIndex={-1}>
-        <h1>Developer foundation</h1>
-        <p className="intro">
-          A starting point for connecting delivery evidence, investigating
-          failures and reviewing governed proposals.
-        </p>
-
-        <FoundationStatus />
-        <p>
-          <a href="/sign-in">Sign in</a>
-        </p>
-
-        <section className="boundaries" aria-labelledby="boundaries-heading">
-          <h2 id="boundaries-heading">Application boundaries</h2>
-          <ul className="boundary-list">
-            {boundaries.map(({ name, responsibility }) => (
-              <li key={name}>
-                <h3>{name}</h3>
-                <p>{responsibility}</p>
+        <h1>Your ShipSense workspace</h1>
+        <Link href="/workspace">Open workspace</Link>
+        <details className="developer-tools">
+          <summary>Developer tools</summary>
+          <ConnectionStatus />
+          <nav aria-label="API documentation">
+            <ul>
+              <li>
+                <Link href="/docs">Web backend Swagger UI</Link>
               </li>
-            ))}
-          </ul>
-        </section>
+              <li>
+                <a href="http://127.0.0.1:8000/docs">
+                  FastAPI backend Swagger UI
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </details>
       </main>
-      <footer className="site-footer">
-        ShipSense · Developer foundation · No production actions
-      </footer>
     </div>
   );
 }
