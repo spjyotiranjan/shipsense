@@ -1,8 +1,0 @@
-# Decision 0024 — Console diagnostics and database preflight
-
-**Date:** 2 December 2026
-**Status:** Approved by the owner.
-
-Every implementation includes console diagnostics at service boundaries and for failures that need operator action. Use stable event names, severity, elapsed time where useful, and a correlation ID. Log the operation or route template and a bounded reason code. Keep credentials, connection strings, auth tokens, cookies, raw URLs and query strings, request and response bodies, and untrusted exception messages out of logs. Preserve user-facing error redaction. Cover important failure logging in verification and document where to look in development.
-
-The shared development launcher verifies connectivity, the selected database schema, and its required indexes before starting the API. It initializes missing collections and indexes through the configured setup connection, then pins the verified collection UUIDs in the API process environment. It uses the shared local connection for setup when no separate migration URI is supplied. The local launcher selects auth using its application credentials and has no phase-specific settings in the local environment file. It passes generated signing settings and verified collection IDs to child processes. Scoped runtime profiles keep explicit migrations and UUIDs. For OAuth collections created without any schema options, explicit repair validates each existing record against the expected MongoDB validator before applying it in place. Incompatible definitions and invalid records stop setup. The repair preserves the collection identity and existing records. Keep scoped runtime credentials and their collection pinning requirements under [Decision 0023](0023-mongodb-database-selection.md).
