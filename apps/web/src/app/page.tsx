@@ -1,9 +1,7 @@
 import Link from "next/link";
-import { FoundationStatus } from "../components/foundation-status";
+import { ConnectionStatus } from "../components/connection-status";
 
 export default function HomePage() {
-  const hosted = process.env.SHIPSENSE_AUTH_RUNTIME === "hosted-test";
-
   return (
     <div className="shell">
       <header className="site-header">
@@ -12,14 +10,11 @@ export default function HomePage() {
         </Link>
       </header>
       <main id="main-content" tabIndex={-1}>
-        <h1>{hosted ? "Your ShipSense workspace" : "Developer foundation"}</h1>
-        {hosted ? (
-          <Link href="/workspace">Open workspace</Link>
-        ) : (
-          <FoundationStatus />
-        )}
+        <h1>Your ShipSense workspace</h1>
+        <Link href="/workspace">Open workspace</Link>
         <details className="developer-tools">
           <summary>Developer tools</summary>
+          <ConnectionStatus />
           <nav aria-label="API documentation">
             <ul>
               <li>

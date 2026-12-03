@@ -1,4 +1,4 @@
-"""Credential-free local diagnostic API; no domain authorization exceptions."""
+"""ShipSense API composition, request diagnostics and public contracts."""
 
 import asyncio
 import logging
@@ -14,7 +14,6 @@ from uuid import uuid4
 from fastapi import FastAPI, Header, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
 from shipsense_domain.models import IdentityContract
 from shipsense_domain.sessions import AUTH_CORRELATION_ID
 from starlette._utils import get_route_path
@@ -31,7 +30,6 @@ from shipsense_api.diagnostics import (
 )
 from shipsense_api.hosted import HostedReadiness
 from shipsense_api.hosted_auth_runtime import hosted_auth_runtime
-from shipsense_api.local_auth_runtime import local_auth_runtime
 from shipsense_api.oauth_routes import oauth_router
 from shipsense_api.reference_access import reference_router
 from shipsense_api.service_credentials import ServiceKey
@@ -87,12 +85,6 @@ def error_contract(status: int) -> dict[str, object]:
     return {"model": ApiError, "content": {"application/json": {"example": example}}}
 
 
-class FoundationResponse(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-    service: Literal["shipsense-api"] = "shipsense-api"
-    mode: Literal["local-foundation"] = "local-foundation"
-
-
 def create_app(
     readiness: ReadinessGate | None = None,
     *,
@@ -102,16 +94,15 @@ def create_app(
 ) -> FastAPI:
     # This package has no production configuration or adapters yet.
     if os.environ.get("SHIPSENSE_PROFILE", "local") != "local":
-        raise RuntimeError("SHIPSENSE_PROFILE must be local for the foundation.")
+        raise RuntimeError("SHIPSENSE_PROFILE must be local.")
 
     configured_auth = session_authority is None and session_issuer is None and service_keys is None
     hosted_auth = hosted_auth_runtime(os.environ) if configured_auth else None
-    auth_runtime = hosted_auth or (local_auth_runtime(os.environ) if configured_auth else None)
-    if auth_runtime is not None:
+    if hosted_auth is not None:
         session_authority, session_issuer, service_keys = (
-            auth_runtime.authority,
-            auth_runtime.issuer,
-            auth_runtime.keys,
+            hosted_auth.authority,
+            hosted_auth.issuer,
+            hosted_auth.keys,
         )
 
     @asynccontextmanager
@@ -140,8 +131,8 @@ def create_app(
                 outbox.cancel()
                 with suppress(asyncio.CancelledError):
                     await outbox
-            if auth_runtime is not None:
-                await auth_runtime.close()
+            if hosted_auth is not None:
+                await hosted_auth.close()
             if runtime is not None:
                 try:
                     await runtime.close()
@@ -288,16 +279,6 @@ def create_app(
         if not await app.state.readiness_gate.ready():
             return safe_error(request, 503)
         return ReadinessResponse()
-
-    @app.get(
-        "/foundation",
-        tags=["Diagnostics"],
-        summary="Read foundation mode",
-        response_model=FoundationResponse,
-    )
-    def foundation() -> FoundationResponse:
-        # Explicit public local diagnostic: no customer data or dependencies.
-        return FoundationResponse()
 
     app.include_router(session_router(session_authority, service_keys, issuer=session_issuer))
     app.include_router(

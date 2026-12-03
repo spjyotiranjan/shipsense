@@ -15,7 +15,7 @@ test("web OpenAPI documents every browser-facing operation on its own origin", (
     "GET /api/auth/csrf",
     "GET /api/auth/providers",
     "GET /api/auth/session",
-    "GET /api/foundation",
+    "GET /api/health/connection",
     "POST /api/access/inventory",
     "POST /api/access/methods",
     "POST /api/access/projects",

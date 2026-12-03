@@ -11,7 +11,6 @@ from pymongo import AsyncMongoClient
 from pymongo.errors import PyMongoError
 
 from shipsense_api.azure_email import AzureEmail
-from shipsense_api.local_auth_runtime import LocalAuthRuntime
 from shipsense_api.mongo_database import configured_database
 from shipsense_api.oauth_exchange import MongoOAuthExchange, OAuthClients
 from shipsense_api.password_auth import MongoPasswords
@@ -78,7 +77,11 @@ def hosted_database_uris(env: Mapping[str, str]) -> tuple[str, ...]:
 
 
 @dataclass
-class HostedAuthRuntime(LocalAuthRuntime):
+class HostedAuthRuntime:
+    clients: tuple[AsyncMongoClient[dict[str, object]], ...]
+    authority: CanonicalSessionAuthority
+    issuer: MongoSessionIssuer
+    keys: dict[str, ServiceKey]
     exchange: MongoOAuthExchange
     http: httpx.AsyncClient
     passwords: MongoPasswords | None
@@ -88,11 +91,12 @@ class HostedAuthRuntime(LocalAuthRuntime):
         try:
             await self.http.aclose()
         finally:
-            await super().close()
+            for client in self.clients:
+                await client.close()
 
 
 def hosted_auth_runtime(env: Mapping[str, str]) -> HostedAuthRuntime | None:
-    if env.get("SHIPSENSE_AUTH_RUNTIME") != "hosted-test":
+    if not env.get("SHIPSENSE_AUTH_BFF_PUBLIC_PEM"):
         return None
     try:
         uris = hosted_database_uris(env)
@@ -183,4 +187,4 @@ def hosted_auth_runtime(env: Mapping[str, str]) -> HostedAuthRuntime | None:
             else None,
         )
     except KeyError, ValueError, UnicodeError, PyMongoError:
-        raise RuntimeError("Invalid hosted test authentication configuration.") from None
+        raise RuntimeError("Invalid authentication configuration.") from None

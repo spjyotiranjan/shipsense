@@ -115,23 +115,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/foundation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read foundation mode */
-        get: operations["foundation_foundation_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/health/live": {
         parameters: {
             query?: never;
@@ -679,21 +662,6 @@ export interface components {
             requestId: string;
             /** Retryable */
             retryable: boolean;
-        };
-        /** FoundationResponse */
-        FoundationResponse: {
-            /**
-             * Mode
-             * @default local-foundation
-             * @constant
-             */
-            mode: "local-foundation";
-            /**
-             * Service
-             * @default shipsense-api
-             * @constant
-             */
-            service: "shipsense-api";
         };
         /** Grant */
         Grant: {
@@ -2159,64 +2127,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "error": {
-                     *         "code": "INVALID_REQUEST",
-                     *         "message": "The request is invalid.",
-                     *         "requestId": "req-local-001",
-                     *         "retryable": false
-                     *       }
-                     *     }
-                     */
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Internal Server Error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "error": {
-                     *         "code": "INTERNAL_ERROR",
-                     *         "message": "The request could not be completed.",
-                     *         "requestId": "req-local-001",
-                     *         "retryable": true
-                     *       }
-                     *     }
-                     */
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    foundation_foundation_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FoundationResponse"];
                 };
             };
             /** @description Unprocessable Content */

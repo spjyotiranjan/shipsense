@@ -1,4 +1,4 @@
-"""Explicit Phase 2 setup command for the dedicated hosted database."""
+"""Verify and initialize the ShipSense database schema."""
 
 import argparse
 import json
@@ -322,7 +322,7 @@ def main(argv: list[str] | None = None, env: Mapping[str, str] = os.environ) -> 
         return 1
     except (PyMongoError, ValueError, KeyError, StopIteration) as exc:
         print(
-            f"Phase 2 migration did not finish ({type(exc).__name__}, "
+            f"Database migration did not finish ({type(exc).__name__}, "
             f"code={getattr(exc, 'code', None)}).",
             file=sys.stderr,
         )

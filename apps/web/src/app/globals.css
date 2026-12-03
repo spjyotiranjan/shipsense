@@ -108,7 +108,7 @@ p {
   margin: 0;
   max-width: 70ch;
 }
-.foundation-state {
+.connection-state {
   margin-top: 2.5rem;
   padding: 1.75rem;
   background: var(--surface);
@@ -142,7 +142,7 @@ dd {
   main {
     padding-block: 2rem;
   }
-  .foundation-state {
+  .connection-state {
     padding: 1.25rem;
   }
   dl > div {
@@ -227,7 +227,7 @@ dd {
   max-width: 30rem;
 }
 
-.auth-page .foundation-state {
+.auth-page .connection-state {
   padding: 1.5rem 0 0;
   background: transparent;
   border: 0;
@@ -247,7 +247,7 @@ dd {
   margin-top: 2rem;
 }
 
-.auth-page .foundation-state .session-actions button {
+.auth-page .connection-state .session-actions button {
   min-height: 2.75rem;
   padding: 0.375rem 0.5rem;
   border: 0;
@@ -260,7 +260,7 @@ dd {
   cursor: pointer;
 }
 
-.auth-page .foundation-state .session-actions button:disabled {
+.auth-page .connection-state .session-actions button:disabled {
   color: var(--muted);
   cursor: wait;
 }

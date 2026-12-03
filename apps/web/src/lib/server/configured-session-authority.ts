@@ -7,8 +7,7 @@ export function configuredBrowserOrigin(env = process.env) {
   if (
     origin === "http://localhost:3000" &&
     env.NODE_ENV === "development" &&
-    env.SHIPSENSE_PROFILE === "local" &&
-    env.SHIPSENSE_AUTH_RUNTIME === "hosted-test"
+    env.SHIPSENSE_PROFILE === "local"
   )
     return origin;
   return null;
@@ -16,7 +15,6 @@ export function configuredBrowserOrigin(env = process.env) {
 
 export function configuredSigningKey(env = process.env) {
   if (
-    !["isolated", "hosted-test"].includes(env.SHIPSENSE_AUTH_RUNTIME ?? "") ||
     !configuredBrowserOrigin(env) ||
     !env.SHIPSENSE_AUTH_BFF_KID ||
     !env.SHIPSENSE_AUTH_BFF_PRIVATE_PEM

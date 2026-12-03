@@ -1,4 +1,4 @@
-"""Exit after one no-effect local diagnostic; never consume provider work."""
+"""Run an explicit worker command."""
 
 import asyncio
 import json
@@ -21,11 +21,12 @@ def main() -> int:
     if sys.argv[1:] == ["--queue-smoke"]:
         print(json.dumps(asyncio.run(queue_smoke())))
         return 0
-    if sys.argv[1:]:
-        print(json.dumps({"error": "INVALID_WORKER_ARGUMENT"}))
-        return 2
-    print(json.dumps({"mode": "local-foundation", "processed": 0, "effects": 0}))
-    return 0
+    print(
+        json.dumps(
+            {"error": "WORKER_COMMAND_REQUIRED", "commands": ["--inventory", "--queue-smoke"]}
+        )
+    )
+    return 2
 
 
 if __name__ == "__main__":

@@ -25,7 +25,6 @@ async function handler(request: NextRequest, context: Context) {
     secret &&
     secret.length >= 32 &&
     origin &&
-    process.env.SHIPSENSE_AUTH_RUNTIME === "hosted-test" &&
     nextauth.length <= 2 &&
     ["providers", "csrf", "signin", "callback"].includes(action)
   ) {

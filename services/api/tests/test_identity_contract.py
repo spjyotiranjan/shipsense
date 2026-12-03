@@ -16,7 +16,6 @@ class IdentityContractTests(unittest.TestCase):
                 "/health/live",
                 "/health/ready",
                 "/api/v1/version",
-                "/foundation",
                 "/internal/v1/auth/session/resolve",
                 "/internal/v1/auth/session/revoke",
                 "/internal/v1/auth/session/issue",
@@ -50,6 +49,7 @@ class IdentityContractTests(unittest.TestCase):
         self.assertNotIn("PrincipalContext", definitions)
         with TestClient(app) as client:
             for path in (
+                "/foundation",
                 "/api/v1/me",
                 "/api/v1/tenants/00000000-0000-4000-8000-000000000001/context",
                 "/api/v1/tenants/00000000-0000-4000-8000-000000000001/administration",

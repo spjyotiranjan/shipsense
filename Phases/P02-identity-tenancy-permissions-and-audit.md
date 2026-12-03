@@ -24,7 +24,7 @@ Enforce identity and authorization consistently across the web, API, workers, co
 
 ### P02.1 — Define organizations, projects, teams, services, environments, users, roles, and service accounts
 
-**Status:** In progress. Schema/role foundation is implemented in [`packages/domain`](../packages/domain/README.md), with canonical OpenAPI/TypeScript schemas and [targeted negatives](../packages/domain/tests/test_identity.py). The [bootstrap builder](../packages/domain/src/shipsense_domain/bootstrap.py) prepares the initial tenant state for an explicitly selected active account. Persistent setup, administration routes and authenticated UI are pending. The bounded foundation was accepted through [PR #10](https://github.com/spjyotiranjan/shipsense/pull/10), while full checkpoint exit proof remains pending. See the checkpoint record in `../PROJECT_STATUS.md`.
+**Status:** In review. Persistent project administration, invitations, join requests and role grants are available in the workspace. See the [runtime evidence](../PROJECT_STATUS.md#p02-project-access-runtime).
 **Expected result:** Define organizations, projects, teams, services, environments, users, roles, and service accounts.
 
 **Acceptance criteria**
@@ -37,8 +37,7 @@ Enforce identity and authorization consistently across the web, API, workers, co
 
 ### P02.2 — Implement login/session and token validation across web, API, workers, and provider callbacks
 
-**Status:** In progress. The disabled-by-default [session bridge](../docs/session-bridge.md) implements cookie-only NextAuth handling, bounded expiry, BFF service credentials and canonical authority ports under [Decision 0010](../docs/decisions/0010-p02-session-bridge.md). [Web](../apps/web/tests/session-bridge.test.ts) and [API](../services/api/tests/test_session_bridge.py) tests cover synthetic authority, actual credential interoperability and failure boundaries. The canonical lifecycle/atomic audit contract slice was also accepted and merged in [PR #12](https://github.com/spjyotiranjan/shipsense/pull/12), with [exact-head clearance](https://github.com/spjyotiranjan/shipsense/pull/12#issuecomment-6820359498). An isolated local runtime now connects session issuance, resolution and revoke through FastAPI and Next.js with synthetic sign-in proofs. Default authority is disabled. Real provider/password proof creation, worker/callback isolation and external revocation proof remain pending.
-The [local HTTPS runtime](../docs/decisions/0021-p02-existing-hosted-development-connection.md) now starts the real sign-in flows on the configured hosted test database. [Live verification](../PROJECT_STATUS.md#p022-local-hosted-sign-in-restored---30-november-2026) covers provider initiation and signed-out logout. Live account consent, email delivery and checkpoint acceptance are pending.
+**Status:** In review. Google, GitHub and password sign-in, linked methods and canonical session revocation are wired through the web and API. Live provider consent and Azure delivery remain acceptance checks. See the [runtime evidence](../PROJECT_STATUS.md#p02-project-access-runtime).
 
 **Expected result:** Implement login/session and token validation across web, API, workers, and provider callbacks.
 
@@ -52,7 +51,7 @@ The [local HTTPS runtime](../docs/decisions/0021-p02-existing-hosted-development
 
 ### P02.3 — Enforce tenant/resource/environment permissions at every API and tool call; test negative cases
 
-**Status:** In progress. The [credential-free scoped gateway](../packages/domain/src/shipsense_domain/scoped_queries.py) exercises deny-before-query for counts/suggestions and rejects untrusted scope and action arguments. Full runtime integration and acceptance remain pending; see the [checkpoint evidence](../PROJECT_STATUS.md#p021p025-credential-free-continuation--28-november-2026).
+**Status:** In review. Project APIs and tools resolve scoped authority at execution time. Disposable database tests cover project isolation and delegated access boundaries. See the [runtime evidence](../PROJECT_STATUS.md#p02-project-access-runtime).
 **Expected result:** Enforce tenant/resource/environment permissions at every API and tool call; test negative cases.
 
 **Acceptance criteria**
@@ -65,7 +64,7 @@ The [local HTTPS runtime](../docs/decisions/0021-p02-existing-hosted-development
 
 ### P02.4 — Add policy decisions, separation of duties, expiring approvals, and step-up for sensitive actions
 
-**Status:** In progress. A [deterministic non-production assessment](../packages/domain/src/shipsense_domain/approval_policy.py) binds exact candidate material and trusted assurance inputs, with [synthetic denial tests](../packages/domain/tests/test_approval_policy.py). A supported step-up verifier, durable approval/consumption and runtime/UI proof remain pending.
+**Status:** In review. The workspace supports durable approval and application of an exact change with independent review and passkey verification. Owner acceptance with an HTTPS authenticator remains open. See the [runtime evidence](../PROJECT_STATUS.md#p02-project-access-runtime).
 **Expected result:** Add policy decisions, separation of duties, expiring approvals, and step-up for sensitive actions.
 
 **Acceptance criteria**
@@ -78,7 +77,7 @@ The [local HTTPS runtime](../docs/decisions/0021-p02-existing-hosted-development
 
 ### P02.5 — Record immutable-at-application-level audit events; plan tamper evidence and export
 
-**Status:** In progress. The [canonical session transaction contract](../docs/session-bridge.md#verification-and-remaining-gates) requires redacted correlated audit before releasing resolve/revoke success, with [synthetic rollback/race tests](../services/api/tests/test_canonical_sessions.py). This bounded contract slice was accepted and merged through [PR #12](https://github.com/spjyotiranjan/shipsense/pull/12); its merge does not complete P02.5. A disposable MongoDB replica set verified raw transaction rollback and restart persistence for authentication receipts. The application adapter, concurrency proof, tenant reconstruction and archive remain pending. See the [database verification record](../PROJECT_STATUS.md#p022--p025-disposable-mongodb-server-proof--28-november-2026).
+**Status:** In review. Session and project changes persist correlated audit records. Project history is available through the workspace. Review the phase criteria for tamper-evidence and export design acceptance. See the [runtime evidence](../PROJECT_STATUS.md#p02-project-access-runtime).
 **Expected result:** Record immutable-at-application-level audit events; plan tamper evidence and export.
 
 **Acceptance criteria**
@@ -92,6 +91,6 @@ The [local HTTPS runtime](../docs/decisions/0021-p02-existing-hosted-development
 ## Phase review record
 
 - Reviewer and date: _pending_
-- Evidence links: _pending_
+- Evidence links: [Runtime verification](../PROJECT_STATUS.md#p02-project-access-runtime) and [development verification](../PROJECT_STATUS.md#development-runtime-cleanup---3-december-2026).
 - Open risks and owner: _pending_
-- Decision: _pending_
+- Decision: In review. Close after owner browser acceptance, passing current-revision CI and independent review.

@@ -1,4 +1,4 @@
-"""Transactional Phase 2 behavior against an explicitly disposable loopback replica set."""
+"""Project and identity transactions against an explicitly disposable loopback replica set."""
 
 import asyncio
 import base64
@@ -32,6 +32,7 @@ from shipsense_api.account_methods import (
     ProviderStart,
     methods,
 )
+from shipsense_api.database_schema import MigrationStateError, initialize_runtime_schema, migrate
 from shipsense_api.oauth_exchange import (
     BINDINGS,
     IDENTITIES,
@@ -41,7 +42,6 @@ from shipsense_api.oauth_exchange import (
     OAuthStart,
 )
 from shipsense_api.password_auth import HASH_COLLECTION, OUTBOX, MongoPasswords
-from shipsense_api.phase2_migrations import MigrationStateError, initialize_runtime_schema, migrate
 from shipsense_api.project_access import WorkspaceConflict, WorkspaceHidden
 from shipsense_api.project_runtime import CEREMONIES, PROJECTS, ProjectWorkspace, digest
 from shipsense_api.reference_access import reference_router

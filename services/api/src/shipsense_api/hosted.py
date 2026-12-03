@@ -163,11 +163,11 @@ class HostedClients:
                 {
                     "tenantId": "synthetic-health",
                     "projectId": "synthetic-local",
-                    "serviceId": "foundation",
+                    "serviceId": "readiness",
                     "environment": "local",
                     "provider": "synthetic",
                     "providerObjectId": "hosted-probe",
-                    "providerVersion": "p01",
+                    "providerVersion": "v1",
                 },
                 {"_id": 1},
             )

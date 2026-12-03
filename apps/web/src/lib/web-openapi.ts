@@ -121,7 +121,7 @@ const paths = {
     "/api/v1/tools/inventory",
     "inventoryTool",
   ),
-  "/api/foundation": {
+  "/api/health/connection": {
     get: {
       tags: ["Diagnostics"],
       operationId: "readApiVersionThroughWeb",
@@ -369,7 +369,7 @@ export const webOpenApi = {
     title: "ShipSense Web Backend",
     version: "0.1.0",
     description:
-      "Next.js browser-facing API. API diagnostics work in the foundation runtime. Authentication and workspace routes require the configured Phase 2 runtime and canonical FastAPI authority. Passkey actions require HTTPS.",
+      "Next.js browser-facing API. API diagnostics are public. Authentication and workspace routes require server-side signing configuration and canonical FastAPI authority. Passkey actions require HTTPS.",
   },
   servers: [{ url: "/", description: "Current web origin" }],
   tags: [

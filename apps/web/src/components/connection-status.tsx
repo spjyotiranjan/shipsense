@@ -6,7 +6,7 @@ import {
   type ConnectionState,
 } from "../lib/connection-check";
 
-export function FoundationStatus() {
+export function ConnectionStatus() {
   const [state, setState] = useState<ConnectionState>({ kind: "idle" });
   const [check] = useState(() => createConnectionCheck(setState));
   useEffect(() => {
@@ -15,8 +15,8 @@ export function FoundationStatus() {
   }, [check]);
   const pending = state.kind === "loading";
   return (
-    <section className="foundation-state" aria-labelledby="foundation-heading">
-      <h2 id="foundation-heading">API connection</h2>
+    <section className="connection-state" aria-labelledby="connection-heading">
+      <h2 id="connection-heading">API connection</h2>
       <p>Local development · Synthetic data only</p>
       <p className="connection-status" role="status" aria-atomic="true">
         {state.kind === "idle"

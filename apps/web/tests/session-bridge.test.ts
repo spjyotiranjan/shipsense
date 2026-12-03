@@ -554,20 +554,15 @@ test("logout is idempotent with no cookie or configured session secret", async (
   assert.deepEqual(await state.json(), { state: "signed_out" });
 });
 
-test("HTTP auth is limited to the exact Phase 2 development origin", () => {
+test("HTTP auth is limited to the exact local development origin", () => {
   const env = {
     NODE_ENV: "development",
-    SHIPSENSE_AUTH_RUNTIME: "hosted-test",
     SHIPSENSE_PROFILE: "local",
     NEXTAUTH_URL: "http://localhost:3000",
   } as const;
   assert.equal(configuredBrowserOrigin(env), env.NEXTAUTH_URL);
   assert.equal(
     configuredBrowserOrigin({ ...env, NODE_ENV: "production" }),
-    null,
-  );
-  assert.equal(
-    configuredBrowserOrigin({ ...env, SHIPSENSE_AUTH_RUNTIME: "isolated" }),
     null,
   );
   assert.equal(

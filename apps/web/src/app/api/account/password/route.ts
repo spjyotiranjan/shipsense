@@ -24,12 +24,7 @@ export async function POST(request: NextRequest) {
         },
       },
     );
-  if (
-    !key ||
-    !origin ||
-    process.env.SHIPSENSE_AUTH_RUNTIME !== "hosted-test" ||
-    process.env.SHIPSENSE_AUTH_EMAIL_ENABLED !== "1"
-  )
+  if (!key || !origin || process.env.SHIPSENSE_AUTH_EMAIL_ENABLED !== "1")
     return reply("unavailable", 503);
   if (
     request.headers.get("origin") !== origin ||

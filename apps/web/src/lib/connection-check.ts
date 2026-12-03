@@ -32,7 +32,7 @@ export function createConnectionCheck(
       const identity = ++attempt;
       publish({ kind: "loading" });
       try {
-        const response = await fetcher("/api/foundation", {
+        const response = await fetcher("/api/health/connection", {
           cache: "no-store",
           signal: AbortSignal.any([
             controller.signal,

@@ -619,25 +619,6 @@
         "title": "ErrorDetail",
         "type": "object"
       },
-      "FoundationResponse": {
-        "additionalProperties": false,
-        "properties": {
-          "mode": {
-            "const": "local-foundation",
-            "default": "local-foundation",
-            "title": "Mode",
-            "type": "string"
-          },
-          "service": {
-            "const": "shipsense-api",
-            "default": "shipsense-api",
-            "title": "Service",
-            "type": "string"
-          }
-        },
-        "title": "FoundationResponse",
-        "type": "object"
-      },
       "Grant": {
         "additionalProperties": false,
         "properties": {
@@ -3139,63 +3120,6 @@
         "summary": "Verify a GitHub delivery for the configured project",
         "tags": [
           "Scoped integrations"
-        ]
-      }
-    },
-    "/foundation": {
-      "get": {
-        "operationId": "foundation_foundation_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FoundationResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "example": {
-                  "error": {
-                    "code": "INVALID_REQUEST",
-                    "message": "The request is invalid.",
-                    "requestId": "req-local-001",
-                    "retryable": false
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "example": {
-                  "error": {
-                    "code": "INTERNAL_ERROR",
-                    "message": "The request could not be completed.",
-                    "requestId": "req-local-001",
-                    "retryable": true
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Read foundation mode",
-        "tags": [
-          "Diagnostics"
         ]
       }
     },

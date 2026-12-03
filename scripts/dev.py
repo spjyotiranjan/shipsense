@@ -1,4 +1,4 @@
-"""Start one ShipSense development service in the foundation or hosted Phase 2 profile."""
+"""Start one ShipSense development service using the repository settings."""
 
 import argparse
 import base64
@@ -26,6 +26,12 @@ from cryptography.x509.oid import NameOID
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 from pymongo.write_concern import WriteConcern
+from shipsense_api.database_schema import (
+    MigrationStateError,
+    initialize_runtime_schema,
+    migrate,
+    verify_transaction_server,
+)
 from shipsense_api.hosted_auth_runtime import (
     LOCAL_AUTH_ORIGINS,
     LOCAL_HTTP_ORIGIN,
@@ -34,17 +40,11 @@ from shipsense_api.hosted_auth_runtime import (
     hosted_database_uris,
 )
 from shipsense_api.mongo_database import configured_database, migration_target
-from shipsense_api.phase2_migrations import (
-    MigrationStateError,
-    initialize_runtime_schema,
-    migrate,
-    verify_transaction_server,
-)
 from uvicorn import Config, Server
 
 ROOT = Path(__file__).resolve().parents[1]
 SIGN_IN_PATH = "/sign-in"
-REQUIRED = (
+AUTH_CONFIG = (
     "SHIPSENSE_MONGODB_DATABASE",
     "NEXTAUTH_SECRET",
     "GOOGLE_CLIENT_ID",
@@ -192,7 +192,7 @@ def watch_api(env: dict[str, str]) -> int:
                 cwd=ROOT,
                 env=env,
                 stdin=subprocess.PIPE,
-                creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0,
+                creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
             ) as worker:
                 changed = False
                 try:
@@ -260,7 +260,7 @@ def local_keys() -> tuple[Path, int, int]:
     local_app_data = os.environ.get("LOCALAPPDATA")
     state = (
         Path(local_app_data)
-        if sys.platform == "win32" and local_app_data
+        if local_app_data and sys.platform == "win32"
         else Path.home() / ".local" / "state"
     )
     checkout = hashlib.sha256(os.fsencode(os.path.normcase(ROOT))).hexdigest()[:16]
@@ -408,22 +408,26 @@ def main() -> int:
     parser.add_argument(
         "--check", action="store_true", help="Check configuration without starting a service."
     )
-    parser.add_argument("--foundation", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--serve", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
-    if args.service == "open" and not args.foundation and not args.serve:
+    if args.service == "open":
         return open_local_browser(args.check)
-    if args.serve and args.service == "api":
+    if args.serve:
+        if args.service != "api" or args.check:
+            parser.error("invalid API worker arguments")
         serve_api()
         return 0
-    if args.foundation and args.service == "api":
-        if args.check:
-            print("Foundation API development command is available.")
-            return 0
-        return watch_api(os.environ.copy())
-    if args.foundation or args.serve:
-        parser.error("unexpected development arguments")
+
     env = os.environ.copy()
+    auth_configured = any(
+        env.get(name) for name in ("NEXTAUTH_SECRET", "GOOGLE_CLIENT_ID", "GITHUB_CLIENT_ID")
+    )
+    if not auth_configured:
+        if args.check:
+            print(f"ShipSense {args.service} can start without sign-in credentials.")
+            return 0
+        return watch_api(env) if args.service == "api" else start_web(env)
+
     origin = env.get("NEXTAUTH_URL") or LOCAL_HTTP_ORIGIN
     env["NEXTAUTH_URL"] = origin
     shared_connection = not any(env.get(key) for key in SCOPED_URI_KEYS)
@@ -431,7 +435,7 @@ def main() -> int:
         ("SHIPSENSE_MONGODB_URI",) if shared_connection else (*SCOPED_URI_KEYS, *COLLECTION_PINS)
     )
     required = (
-        REQUIRED
+        AUTH_CONFIG
         + database_keys
         + (MAIL_CONFIG if env.get("SHIPSENSE_AUTH_EMAIL_ENABLED") == "1" else ())
     )
@@ -450,10 +454,12 @@ def main() -> int:
     try:
         uris = hosted_database_uris(env)
     except KeyError, ValueError:
-        print("The Phase 2 database connection settings are invalid or mixed.", file=sys.stderr)
+        print(
+            "The authentication database connection settings are invalid or mixed.", file=sys.stderr
+        )
         return 2
     if args.check:
-        print(f"Phase 2 {args.service} configuration is available.")
+        print(f"ShipSense {args.service} configuration is available.")
         return 0
     if args.service == "api" and shared_connection:
         pins = prepare_shared_database(env, uris[0])
@@ -465,9 +471,8 @@ def main() -> int:
         directory, before, after = local_keys()
         shared = {
             "NEXTAUTH_URL": env["NEXTAUTH_URL"],
-            "SHIPSENSE_AUTH_RUNTIME": "hosted-test",
             "SHIPSENSE_AUTH_EMAIL_ENABLED": env.get("SHIPSENSE_AUTH_EMAIL_ENABLED", "0"),
-            "SHIPSENSE_AUTH_BFF_KID": "local-phase2",
+            "SHIPSENSE_AUTH_BFF_KID": "local-web",
             "SHIPSENSE_AUTH_BFF_NOT_BEFORE": str(before),
             "SHIPSENSE_AUTH_BFF_NOT_AFTER": str(after),
         }
@@ -476,7 +481,7 @@ def main() -> int:
         else:
             private_pem = (directory / "bff-private.pem").read_text(encoding="ascii")
     except OSError, ValueError:
-        print("Could not load the per-checkout Phase 2 development keys.", file=sys.stderr)
+        print("Could not load the per-checkout development keys.", file=sys.stderr)
         return 2
 
     if args.service == "api":
@@ -498,39 +503,57 @@ def main() -> int:
         return watch_api(api_env)
 
     child_env = {
-        **{
-            name: value
-            for name, value in env.items()
-            if name.upper() in WEB_PROCESS_KEYS or name in WEB_KEYS
-        },
+        **env,
         **shared,
         "SHIPSENSE_API_ORIGIN": "http://127.0.0.1:8000",
         "NODE_OPTIONS": "--dns-result-order=ipv4first",
         "SHIPSENSE_PROFILE": "local",
         "SHIPSENSE_AUTH_BFF_PRIVATE_PEM": private_pem,
     }
+    return start_web(child_env, directory if origin == LOCAL_HTTPS_ORIGIN else None)
+
+
+def start_web(env: dict[str, str], tls_directory: Path | None = None) -> int:
     command = [
         "node",
         str(ROOT / "node_modules" / "next" / "dist" / "bin" / "next"),
         "dev",
         "--hostname",
-        "localhost",
+        "127.0.0.1",
         "--port",
         "3000",
     ]
-    if origin == LOCAL_HTTPS_ORIGIN:
+    if tls_directory is not None:
         command.extend(
             [
                 "--experimental-https",
                 "--experimental-https-key",
-                str(directory / "localhost-key.pem"),
+                str(tls_directory / "localhost-key.pem"),
                 "--experimental-https-cert",
-                str(directory / "localhost-cert.pem"),
+                str(tls_directory / "localhost-cert.pem"),
             ]
         )
     cwd = ROOT / "apps" / "web"
 
-    return run_service(command, cwd, child_env)
+    web_env = {
+        name: value
+        for name, value in env.items()
+        if name.upper() in WEB_PROCESS_KEYS
+        or name in WEB_KEYS
+        or name
+        in {
+            "NEXTAUTH_URL",
+            "NODE_OPTIONS",
+            "SHIPSENSE_API_ORIGIN",
+            "SHIPSENSE_PROFILE",
+            "SHIPSENSE_AUTH_EMAIL_ENABLED",
+            "SHIPSENSE_AUTH_BFF_KID",
+            "SHIPSENSE_AUTH_BFF_NOT_BEFORE",
+            "SHIPSENSE_AUTH_BFF_NOT_AFTER",
+            "SHIPSENSE_AUTH_BFF_PRIVATE_PEM",
+        }
+    }
+    return run_service(command, cwd, web_env)
 
 
 def run_service(command: list[str], cwd: Path, env: dict[str, str]) -> int:

@@ -59,7 +59,6 @@ def units() -> None:
         )
     run(NPM, "run", "test:web")
     run(NPM, "run", "queue:smoke")
-    run("uv", "run", "--frozen", "python", "scripts/validate-foundation.py")
 
 
 def build() -> None:

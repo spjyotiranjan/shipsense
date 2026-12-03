@@ -4,7 +4,7 @@ Use the pinned Node, npm, Python and uv versions in `.node-version`, `.python-ve
 
 ```powershell
 npm run bootstrap
-Copy-Item .env.example .env.local
+if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
 ```
 
 Keep `SHIPSENSE_PROFILE=local`; set `SHIPSENSE_MONGODB_DATABASE` to the exact database name, at most 63 bytes. Fill the MongoDB/R2 placeholders privately with existing non-production hosted credentials. `.env.local` is ignored. Keep the bucket private and use credentials restricted to the intended database and bucket. No database or storage service is installed or started by this repository.
@@ -33,15 +33,15 @@ Open Developer tools on the web home page for the Swagger links or open each ser
 | Next.js web backend | [Web Swagger UI](http://localhost:3000/docs)     | [Web OpenAPI](http://localhost:3000/openapi.json)     |
 | FastAPI backend     | [FastAPI Swagger UI](http://127.0.0.1:8000/docs) | [FastAPI OpenAPI](http://127.0.0.1:8000/openapi.json) |
 
-For the Phase 2 HTTPS web runtime, use [the HTTPS web Swagger UI](https://localhost:3000/docs). Use **Try it out** on the web diagnostics or FastAPI liveness operation to check each service. Sign in through the app before trying protected web operations. Use active test credentials and tenant data for authorized mutations. FastAPI's internal routes document the service credential and canonical session requirements, which the web backend supplies during normal use.
+When using HTTPS, use [the HTTPS web Swagger UI](https://localhost:3000/docs). Use **Try it out** on the web diagnostics or FastAPI liveness operation to check each service. Sign in through the app before trying protected web operations. Use active test credentials and tenant data for authorized mutations. FastAPI's internal routes document the service credential and canonical session requirements, which the web backend supplies during normal use.
 
-## Phase 2 hosted test database and sign-in
+## Hosted database and sign-in
 
-Use the existing hosted MongoDB cluster and set `SHIPSENSE_MONGODB_DATABASE` to the intended database. Use `shipsense-temp` for disposable development verification. With shared local mode enabled, `npm run dev:api` checks the selected database, applies missing schema, and binds its verified collection UUIDs at startup. The setup connection needs permission to create collections and indexes on that database. Scoped runtime credentials use the explicit migration command and configured UUIDs.
+Use the existing hosted MongoDB cluster and set `SHIPSENSE_MONGODB_DATABASE` to the intended database. Use `shipsense-temp` for disposable development verification. With the shared local database connection, `npm run dev:api` checks the selected database, applies missing schema, and binds its verified collection UUIDs at startup. The setup connection needs permission to create collections and indexes on that database. Scoped runtime credentials use the explicit migration command and configured UUIDs.
 
 ```powershell
-uv run --env-file .env.local --frozen --package shipsense-api python -m shipsense_api.phase2_migrations
-uv run --env-file .env.local --frozen --package shipsense-api python -m shipsense_api.phase2_migrations --apply
+uv run --env-file .env.local --frozen --package shipsense-api python -m shipsense_api.database_schema
+uv run --env-file .env.local --frozen --package shipsense-api python -m shipsense_api.database_schema --apply
 ```
 
 Set `SHIPSENSE_AUTH_MIGRATION_URI` for repeatable setup. The migration command can use the existing `SHIPSENSE_MONGODB_URI` if the migration setting is blank. Run the command without `--apply` to inspect installed definitions. Keep the exact session and session audit collection UUIDs in `SHIPSENSE_AUTH_SESSION_UUID` and `SHIPSENSE_AUTH_AUDIT_UUID`. When using scoped runtime credentials, use the collection UUIDs reported for the selected database whenever you change `SHIPSENSE_MONGODB_DATABASE`.
@@ -52,7 +52,7 @@ For local development, set the OAuth credentials and `NEXTAUTH_SECRET` in the ig
 
 For independently scoped runtime credentials, supply the scoped connection settings. Create cluster-restricted, collection-scoped Atlas database users and enter their server-only URIs in the ignored repository-root `.env.local`. Each URI path must name the configured `SHIPSENSE_MONGODB_DATABASE`. Use `authSource=admin` for Atlas SCRAM users. Use separate runtime users for each of the following grants.
 
-| Setting                       | Required actions on Phase 2 collections                                                                                                                                                                                                         |
+| Setting                       | Required actions on application collections                                                                                                                                                                                                     |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SHIPSENSE_AUTH_SESSION_URI`  | Find/update on `auth_accounts` and `auth_sessions`, insert on `auth_session_audit`                                                                                                                                                              |
 | `SHIPSENSE_AUTH_ISSUER_URI`   | Find/update on `auth_issuance_proofs` and `auth_accounts`, insert on `auth_sessions` and `auth_session_audit`                                                                                                                                   |
@@ -61,20 +61,20 @@ For independently scoped runtime credentials, supply the scoped connection setti
 
 Only the migration identity may create collections or indexes in scoped runtime mode. Audit writers cannot update or delete receipts. A separate test-verification user may read the test database. Manage these Atlas users through the Atlas control plane and store credentials privately.
 
-The hosted test launcher defaults to `NEXTAUTH_URL=http://localhost:3000`. Add this exact callback in each provider's OAuth app settings.
+The development launcher defaults to `NEXTAUTH_URL=http://localhost:3000`. Add this exact callback in each provider's OAuth app settings.
 
 | Provider | Local HTTP callback                              |
 | -------- | ------------------------------------------------ |
 | Google   | `http://localhost:3000/api/auth/callback/google` |
 | GitHub   | `http://localhost:3000/api/auth/callback/github` |
 
-Set `NEXTAUTH_URL=https://localhost:3000` in the root `.env.local` and restart both terminals to use HTTPS. Configure the corresponding HTTPS callback URLs for that mode. One protocol is selected per run on port 3000. The hosted services share local signing material stored under `%LOCALAPPDATA%\ShipSense\dev` in a per-checkout directory. The HTTPS mode also uses its stable localhost certificate. FastAPI receives the hosted MongoDB and email settings.
+Set `NEXTAUTH_URL=https://localhost:3000` in the root `.env.local` and restart both terminals to use HTTPS. Configure the corresponding HTTPS callback URLs for that mode. One protocol is selected per run on port 3000. The API and web share local signing material stored under `%LOCALAPPDATA%\ShipSense\dev` in a per-checkout directory. The HTTPS mode also uses its stable localhost certificate. FastAPI receives the hosted MongoDB and email settings.
 
 Sign in and select **Create project** in the workspace. The creator receives project administration for the new project.
 
 After both servers start, open [Sign in over HTTP](http://localhost:3000/sign-in). From the repo root, `npm run dev:open` opens the configured origin, and `npm run dev:open -- --check` verifies the listener without opening a browser. In HTTPS mode on Windows, the command opens a dedicated Chrome or Edge profile with an exception for the checkout certificate's public key. Use the same browser profile and origin for email verification links. If either port is occupied, close the older terminal for that service before relaunching it.
 
-When you are ready for authorized email testing, set `SHIPSENSE_AUTH_EMAIL_ENABLED=1`, use the credentials of the configured Azure Communication Services account, and set `SHIPSENSE_AUTH_MAIL_KEY` to a private Fernet key. Set `SHIPSENSE_AUTH_MAX_MAIL_PER_DAY` within the test sender's quota. Password calls use the same HTTPS browser origin. The Azure status reconciler does not resend an ambiguous submission. Google and GitHub do not send ShipSense verification mail.
+When you are ready for authorized email testing, set `SHIPSENSE_AUTH_EMAIL_ENABLED=1`, use the credentials of the configured Azure Communication Services account, and set `SHIPSENSE_AUTH_MAIL_KEY` to a private Fernet key. Set `SHIPSENSE_AUTH_MAX_MAIL_PER_DAY` within the test sender's quota. Open the verification link on the same configured browser origin. The Azure status reconciler does not resend an ambiguous submission. Google and GitHub do not send ShipSense verification mail.
 
 ## Project access and passkey testing
 
